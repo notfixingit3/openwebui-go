@@ -17,13 +17,13 @@
 </p>
 
 <p align="center">
-  <a href="#-install">Install</a> •
-  <a href="#-quickstart">Quickstart</a> •
-  <a href="#-configuration">Configuration</a> •
-  <a href="#-api-coverage">API Coverage</a> •
-  <a href="#-error-handling">Error Handling</a> •
-  <a href="#-streaming">Streaming</a> •
-  <a href="#-buy-me-a-coffee">Support</a>
+  <a href="#install">Install</a> •
+  <a href="#quickstart">Quickstart</a> •
+  <a href="#configuration">Configuration</a> •
+  <a href="#api-coverage">API Coverage</a> •
+  <a href="#error-handling">Error Handling</a> •
+  <a href="#streaming">Streaming</a> •
+  <a href="#buy-me-a-coffee">Support</a>
 </p>
 
 ---

@@ -1,0 +1,24 @@
+# Go binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/openwebui-go
+
+# Test binaries
+*.test
+*.test.exe
+
+# Vendor
+/vendor/
+
+# IDE directories
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+# Sisyphus planning artifacts (internal)
+.sisyphus/

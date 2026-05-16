@@ -172,15 +172,6 @@ for {
 
 See `examples/streaming/main.go` for a complete runnable example with graceful shutdown on `SIGINT`.
 
-## Updating Types
-
-The schema types in `internal/gen` are generated from `openapi.json`.
-
-1. Update `openapi.json` in the repo root.
-2. Run `go run ./cmd/gentypes`.
-3. Run `go build ./...` to verify.
-4. Commit the updated `openapi.json` and generated files.
-
 ## Examples
 
 - `examples/basic/main.go` — Create a client, call a public endpoint, and handle errors.

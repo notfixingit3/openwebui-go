@@ -3,13 +3,11 @@ package client
 import (
 	"context"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // GetLeaderboard returns the evaluation leaderboard.
-func (c *Client) GetLeaderboard(ctx context.Context) (*gen.LeaderboardResponse, error) {
-	var result gen.LeaderboardResponse
+func (c *Client) GetLeaderboard(ctx context.Context) (*LeaderboardResponse, error) {
+	var result LeaderboardResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/evaluations/leaderboard", nil, &result); err != nil {
 		return nil, err
 	}
@@ -17,10 +15,9 @@ func (c *Client) GetLeaderboard(ctx context.Context) (*gen.LeaderboardResponse, 
 }
 
 // GetModelHistory returns the leaderboard history for a specific model.
-func (c *Client) GetModelHistory(ctx context.Context, modelID string) (*gen.ModelHistoryResponse, error) {
-	path := c.buildURL("/api/v1/evaluations/leaderboard/{model_id}/history", map[string]string{"model_id": modelID})
-	var result gen.ModelHistoryResponse
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetModelHistory(ctx context.Context, modelID string) (*ModelHistoryResponse, error) {
+	var result ModelHistoryResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/evaluations/leaderboard/{model_id}/history", map[string]string{"model_id": modelID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -36,7 +33,7 @@ func (c *Client) GetEvaluationConfig(ctx context.Context) (map[string]any, error
 }
 
 // UpdateEvaluationConfig updates the evaluation configuration.
-func (c *Client) UpdateEvaluationConfig(ctx context.Context, form *gen.UpdateConfigForm) (map[string]any, error) {
+func (c *Client) UpdateEvaluationConfig(ctx context.Context, form *UpdateConfigForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/evaluations/config", form, &result); err != nil {
 		return nil, err
@@ -54,8 +51,8 @@ func (c *Client) ListEvaluationModels(ctx context.Context) ([]string, error) {
 }
 
 // GetAllFeedbacks returns all feedbacks.
-func (c *Client) GetAllFeedbacks(ctx context.Context) ([]gen.FeedbackResponse, error) {
-	var result []gen.FeedbackResponse
+func (c *Client) GetAllFeedbacks(ctx context.Context) ([]FeedbackResponse, error) {
+	var result []FeedbackResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/evaluations/feedbacks/all", nil, &result); err != nil {
 		return nil, err
 	}
@@ -72,8 +69,8 @@ func (c *Client) DeleteAllFeedbacks(ctx context.Context) (map[string]any, error)
 }
 
 // GetAllFeedbackIDs returns all feedback IDs.
-func (c *Client) GetAllFeedbackIDs(ctx context.Context) ([]gen.FeedbackIdResponse, error) {
-	var result []gen.FeedbackIdResponse
+func (c *Client) GetAllFeedbackIDs(ctx context.Context) ([]FeedbackIdResponse, error) {
+	var result []FeedbackIdResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/evaluations/feedbacks/all/ids", nil, &result); err != nil {
 		return nil, err
 	}
@@ -81,8 +78,8 @@ func (c *Client) GetAllFeedbackIDs(ctx context.Context) ([]gen.FeedbackIdRespons
 }
 
 // ExportAllFeedbacks exports all feedbacks.
-func (c *Client) ExportAllFeedbacks(ctx context.Context) ([]gen.FeedbackModel, error) {
-	var result []gen.FeedbackModel
+func (c *Client) ExportAllFeedbacks(ctx context.Context) ([]FeedbackModel, error) {
+	var result []FeedbackModel
 	if err := c.do(ctx, http.MethodGet, "/api/v1/evaluations/feedbacks/all/export", nil, &result); err != nil {
 		return nil, err
 	}
@@ -90,8 +87,8 @@ func (c *Client) ExportAllFeedbacks(ctx context.Context) ([]gen.FeedbackModel, e
 }
 
 // GetUserFeedbacks returns all feedbacks by the current user.
-func (c *Client) GetUserFeedbacks(ctx context.Context) ([]gen.FeedbackUserResponse, error) {
-	var result []gen.FeedbackUserResponse
+func (c *Client) GetUserFeedbacks(ctx context.Context) ([]FeedbackUserResponse, error) {
+	var result []FeedbackUserResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/evaluations/feedbacks/user", nil, &result); err != nil {
 		return nil, err
 	}
@@ -108,8 +105,8 @@ func (c *Client) DeleteFeedbacks(ctx context.Context) (bool, error) {
 }
 
 // ListFeedbacks returns a paginated list of feedbacks.
-func (c *Client) ListFeedbacks(ctx context.Context) (*gen.FeedbackListResponse, error) {
-	var result gen.FeedbackListResponse
+func (c *Client) ListFeedbacks(ctx context.Context) (*FeedbackListResponse, error) {
+	var result FeedbackListResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/evaluations/feedbacks/list", nil, &result); err != nil {
 		return nil, err
 	}
@@ -117,8 +114,8 @@ func (c *Client) ListFeedbacks(ctx context.Context) (*gen.FeedbackListResponse, 
 }
 
 // CreateFeedback creates a new feedback entry.
-func (c *Client) CreateFeedback(ctx context.Context, form *gen.FeedbackForm) (*gen.FeedbackModel, error) {
-	var result gen.FeedbackModel
+func (c *Client) CreateFeedback(ctx context.Context, form *FeedbackForm) (*FeedbackModel, error) {
+	var result FeedbackModel
 	if err := c.do(ctx, http.MethodPost, "/api/v1/evaluations/feedback", form, &result); err != nil {
 		return nil, err
 	}
@@ -126,20 +123,18 @@ func (c *Client) CreateFeedback(ctx context.Context, form *gen.FeedbackForm) (*g
 }
 
 // GetFeedback returns a feedback by ID.
-func (c *Client) GetFeedback(ctx context.Context, id string) (*gen.FeedbackModel, error) {
-	path := c.buildURL("/api/v1/evaluations/feedback/{id}", map[string]string{"id": id})
-	var result gen.FeedbackModel
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetFeedback(ctx context.Context, id string) (*FeedbackModel, error) {
+	var result FeedbackModel
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/evaluations/feedback/{id}", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // UpdateFeedback updates a feedback by ID.
-func (c *Client) UpdateFeedback(ctx context.Context, id string, form *gen.FeedbackForm) (*gen.FeedbackModel, error) {
-	path := c.buildURL("/api/v1/evaluations/feedback/{id}", map[string]string{"id": id})
-	var result gen.FeedbackModel
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+func (c *Client) UpdateFeedback(ctx context.Context, id string, form *FeedbackForm) (*FeedbackModel, error) {
+	var result FeedbackModel
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/evaluations/feedback/{id}", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -147,9 +142,8 @@ func (c *Client) UpdateFeedback(ctx context.Context, id string, form *gen.Feedba
 
 // DeleteFeedback deletes a feedback by ID.
 func (c *Client) DeleteFeedback(ctx context.Context, id string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/evaluations/feedback/{id}", map[string]string{"id": id})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/evaluations/feedback/{id}", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

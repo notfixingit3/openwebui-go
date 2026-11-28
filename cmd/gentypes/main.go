@@ -1,12 +1,14 @@
-// Command gentypes reads openapi.json from the repo root and generates
-// internal/gen/*_types.go files with Go struct definitions for all 272 schemas.
+// Command gentypes reads openapi.json and generates internal/gen/*_types.go
+// struct definitions along with public type aliases in client/types_gen.go.
 //
 // Usage: go run ./cmd/gentypes
 package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,25 +16,30 @@ import (
 	"strings"
 )
 
+// Spec models the top-level OpenAPI document fields needed for schema generation.
 type Spec struct {
 	OpenAPI    string              `json:"openapi"`
 	Paths      map[string]PathItem `json:"paths"`
 	Components Components          `json:"components"`
 }
 
+// PathItem maps HTTP methods to OpenAPI operations.
 type PathItem map[string]Operation
 
+// Operation models an OpenAPI endpoint operation.
 type Operation struct {
-	Tags        []string          `json:"tags"`
-	Parameters  []json.RawMessage `json:"parameters"`
-	RequestBody *json.RawMessage  `json:"requestBody"`
-	Responses   map[string]json.RawMessage
+	Tags        []string                   `json:"tags"`
+	Parameters  []json.RawMessage          `json:"parameters"`
+	RequestBody *json.RawMessage           `json:"requestBody"`
+	Responses   map[string]json.RawMessage `json:"responses"`
 }
 
+// Components holds reusable OpenAPI schemas.
 type Components struct {
 	Schemas map[string]json.RawMessage `json:"schemas"`
 }
 
+// SchemaNode models a JSON Schema / OpenAPI 3.1 schema node.
 type SchemaNode struct {
 	Type                 string                     `json:"type"`
 	Properties           map[string]json.RawMessage `json:"properties"`
@@ -53,11 +60,33 @@ type goTypeResult struct {
 	RefType  string
 }
 
+// clientCustomTypes lists types hand-defined in package client with richer Go ergonomics
+// that should not be overwritten by generated type aliases in client/types_gen.go.
+var clientCustomTypes = map[string]bool{
+	"HTTPValidationError":     true,
+	"ModelAccessListResponse": true,
+	"ModelAccessResponse":     true,
+	"ModelResponse":           true,
+	"SyncModelsForm":          true,
+	"ValidationError":         true,
+}
+
 func main() {
-	spec, err := loadSpec("openapi.json")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error loading openapi.json: %v\n", err)
+	specPath := flag.String("spec", "openapi.json", "path to OpenAPI JSON specification")
+	outDir := flag.String("out", "internal/gen", "output directory for generated internal types")
+	clientOut := flag.String("client-out", "client/types_gen.go", "output file for re-exported client type aliases (empty to skip)")
+	flag.Parse()
+
+	if err := run(*specPath, *outDir, *clientOut); err != nil {
+		fmt.Fprintf(os.Stderr, "gentypes: %v\n", err)
 		os.Exit(1)
+	}
+}
+
+func run(specPath, outDir, clientOut string) error {
+	spec, err := loadSpec(specPath)
+	if err != nil {
+		return fmt.Errorf("error loading %s: %w", specPath, err)
 	}
 
 	rawSchemas := make(map[string]SchemaNode)
@@ -102,16 +131,15 @@ func main() {
 
 	fmt.Printf("Common schemas: %d\n", len(commonSchemas))
 
-	outDir := "internal/gen"
-	ensureDir(outDir)
+	if err := ensureDir(outDir); err != nil {
+		return err
+	}
 
 	domainNames := make([]string, 0, len(tagAllSchemas))
 	for tag := range tagAllSchemas {
 		domainNames = append(domainNames, tag)
 	}
 	sort.Strings(domainNames)
-
-	genCommonFile(outDir, commonSchemas, rawSchemas, schemaDeps)
 
 	for _, tag := range domainNames {
 		ss := tagAllSchemas[tag]
@@ -125,7 +153,9 @@ func main() {
 			fmt.Printf("  %s: 0 schemas (all common) — skipping\n", tag)
 			continue
 		}
-		genDomainFile(outDir, tag, domainOnly, rawSchemas, schemaDeps, commonSchemas)
+		if err := genDomainFile(outDir, tag, domainOnly, rawSchemas, schemaDeps); err != nil {
+			return err
+		}
 		fmt.Printf("  %s: %d schemas\n", tag, len(domainOnly))
 	}
 
@@ -140,14 +170,28 @@ func main() {
 			commonSchemas[name] = true
 		}
 	}
-	genCommonFile(outDir, commonSchemas, rawSchemas, schemaDeps)
+	if err := genCommonFile(outDir, commonSchemas, rawSchemas, schemaDeps); err != nil {
+		return err
+	}
+
+	if clientOut != "" {
+		allSchemas := make(map[string]bool, len(rawSchemas)+1)
+		for name := range rawSchemas {
+			allSchemas[name] = true
+		}
+		allSchemas["EmptyResponse"] = true
+		if err := genClientAliasesFile(clientOut, allSchemas); err != nil {
+			return err
+		}
+	}
 
 	fmt.Println("Done.")
+	return nil
 }
 
 func loadSpec(path string) (*Spec, error) {
 	path = filepath.Clean(path)
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- CLI generator reads user-specified OpenAPI spec path
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +252,10 @@ func collectEndpointRefs(spec *Spec) map[string]map[string]bool {
 func collectSchemaRefs(rawSchemas map[string]SchemaNode) map[string]map[string]bool {
 	deps := make(map[string]map[string]bool)
 	for name := range rawSchemas {
-		data, _ := json.Marshal(rawSchemas[name])
+		data, err := json.Marshal(rawSchemas[name])
+		if err != nil {
+			continue
+		}
 		refs := collectRefsFromRaw(data)
 		delete(refs, name)
 		deps[name] = refs
@@ -357,11 +404,7 @@ func safeGoName(name string) string {
 		}
 	}
 	result := strings.Join(parts, "")
-	switch result {
-	case "type", "func", "var", "const", "return", "if", "else", "for",
-		"range", "switch", "case", "default", "struct", "interface",
-		"map", "chan", "go", "select", "defer", "goto", "fallthrough",
-		"package", "import", "break", "continue":
+	if isReserved(result) {
 		return result + "_"
 	}
 	return result
@@ -384,7 +427,7 @@ func goFieldTag(jsonName string, required bool) string {
 	return fmt.Sprintf("`json:\"%s,omitempty\"`", jsonName)
 }
 
-func genCommonFile(outDir string, schemas map[string]bool, rawSchemas map[string]SchemaNode, deps map[string]map[string]bool) {
+func genCommonFile(outDir string, schemas map[string]bool, rawSchemas map[string]SchemaNode, deps map[string]map[string]bool) error {
 	list := make([]string, 0, len(schemas))
 	for s := range schemas {
 		list = append(list, s)
@@ -406,17 +449,13 @@ func genCommonFile(outDir string, schemas map[string]bool, rawSchemas map[string
 			buf.WriteString("type EmptyResponse struct{}\n\n")
 			continue
 		}
-		writeStruct(&buf, name, rawSchemas[name], schemas, deps)
+		writeStruct(&buf, name, rawSchemas[name])
 	}
 
-	outPath := filepath.Join(outDir, "common_types.go")
-	if err := os.WriteFile(outPath, []byte(buf.String()), 0o600); err != nil {
-		fmt.Fprintf(os.Stderr, "error writing %s: %v\n", outPath, err)
-		os.Exit(1)
-	}
+	return writeFormattedGoFile(filepath.Join(outDir, "common_types.go"), buf.String())
 }
 
-func genDomainFile(outDir, tag string, schemas map[string]bool, rawSchemas map[string]SchemaNode, deps map[string]map[string]bool, common map[string]bool) {
+func genDomainFile(outDir, tag string, schemas map[string]bool, rawSchemas map[string]SchemaNode, deps map[string]map[string]bool) error {
 	list := make([]string, 0, len(schemas))
 	for s := range schemas {
 		list = append(list, s)
@@ -430,7 +469,7 @@ func genDomainFile(outDir, tag string, schemas map[string]bool, rawSchemas map[s
 		if !schemas[name] {
 			continue
 		}
-		writeStruct(&bodyBuf, name, rawSchemas[name], schemas, deps)
+		writeStruct(&bodyBuf, name, rawSchemas[name])
 	}
 
 	var buf strings.Builder
@@ -443,24 +482,65 @@ func genDomainFile(outDir, tag string, schemas map[string]bool, rawSchemas map[s
 
 	buf.WriteString(bodyBuf.String())
 
-	fname := filepath.Join(outDir, tag+"_types.go")
-	if err := os.WriteFile(fname, []byte(buf.String()), 0o600); err != nil {
-		fmt.Fprintf(os.Stderr, "error writing %s: %v\n", fname, err)
-		os.Exit(1)
-	}
+	return writeFormattedGoFile(filepath.Join(outDir, tag+"_types.go"), buf.String())
 }
 
-func writeStruct(buf *strings.Builder, name string, n SchemaNode, knownSet map[string]bool, deps map[string]map[string]bool) {
+func genClientAliasesFile(clientOut string, schemas map[string]bool) error {
+	if err := ensureDir(filepath.Dir(clientOut)); err != nil {
+		return err
+	}
+
+	goNamesSet := make(map[string]bool, len(schemas))
+	for s := range schemas {
+		gn := safeGoName(s)
+		if clientCustomTypes[gn] {
+			continue
+		}
+		goNamesSet[gn] = true
+	}
+
+	goNames := make([]string, 0, len(goNamesSet))
+	for gn := range goNamesSet {
+		goNames = append(goNames, gn)
+	}
+	sort.Strings(goNames)
+
+	var buf strings.Builder
+	buf.WriteString("// Code generated by cmd/gentypes from openapi.json. DO NOT EDIT.\n\n")
+	buf.WriteString("package client\n\n")
+	buf.WriteString("import \"github.com/notfixingit3/openwebui-go/internal/gen\"\n\n")
+	buf.WriteString("// Re-exported OpenAPI request and response schema types.\n")
+	buf.WriteString("type (\n")
+	for _, gn := range goNames {
+		fmt.Fprintf(&buf, "\t%s = gen.%s\n", gn, gn)
+	}
+	buf.WriteString(")\n")
+
+	return writeFormattedGoFile(clientOut, buf.String())
+}
+
+func writeFormattedGoFile(path, src string) error {
+	formatted, err := format.Source([]byte(src))
+	if err != nil {
+		return fmt.Errorf("format %s: %w", path, err)
+	}
+	if err := os.WriteFile(path, formatted, 0o600); err != nil {
+		return fmt.Errorf("error writing %s: %w", path, err)
+	}
+	return nil
+}
+
+func writeStruct(buf *strings.Builder, name string, n SchemaNode) {
 	goName := safeGoName(name)
 
 	if len(n.Properties) == 0 && len(n.AllOf) == 0 {
-		buf.WriteString(fmt.Sprintf("// %s corresponds to the OpenAPI schema of the same name.\n", goName))
-		buf.WriteString(fmt.Sprintf("type %s struct{}\n\n", goName))
+		fmt.Fprintf(buf, "// %s corresponds to the OpenAPI schema of the same name.\n", goName)
+		fmt.Fprintf(buf, "type %s struct{}\n\n", goName)
 		return
 	}
 
-	buf.WriteString(fmt.Sprintf("// %s corresponds to the OpenAPI schema of the same name.\n", goName))
-	buf.WriteString(fmt.Sprintf("type %s struct {\n", goName))
+	fmt.Fprintf(buf, "// %s corresponds to the OpenAPI schema of the same name.\n", goName)
+	fmt.Fprintf(buf, "type %s struct {\n", goName)
 
 	reqSet := make(map[string]bool)
 	for _, r := range n.Required {
@@ -480,14 +560,14 @@ func writeStruct(buf *strings.Builder, name string, n SchemaNode, knownSet map[s
 		gt := resolveGoType(raw, required, name)
 
 		if isReserved(fieldName) {
-			fieldName = fieldName + "_"
+			fieldName += "_"
 		}
 
 		comment := ""
 		if gt.NeedsPkg {
 			comment = " // json.RawMessage"
 		}
-		buf.WriteString(fmt.Sprintf("\t%s %s %s%s\n", fieldName, gt.GoType, goFieldTag(pname, required), comment))
+		fmt.Fprintf(buf, "\t%s %s %s%s\n", fieldName, gt.GoType, goFieldTag(pname, required), comment)
 	}
 
 	buf.WriteString("}\n\n")
@@ -545,9 +625,9 @@ func toposort(names []string, deps map[string]map[string]bool) []string {
 	return result
 }
 
-func ensureDir(path string) {
+func ensureDir(path string) error {
 	if err := os.MkdirAll(path, 0o750); err != nil {
-		fmt.Fprintf(os.Stderr, "error creating directory %s: %v\n", path, err)
-		os.Exit(1)
+		return fmt.Errorf("error creating directory %s: %w", path, err)
 	}
+	return nil
 }

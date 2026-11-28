@@ -3,13 +3,11 @@ package client
 import (
 	"context"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // GetBanners returns the current banners.
-func (c *Client) GetBanners(ctx context.Context) ([]gen.BannerModel, error) {
-	var result []gen.BannerModel
+func (c *Client) GetBanners(ctx context.Context) ([]BannerModel, error) {
+	var result []BannerModel
 	if err := c.do(ctx, http.MethodGet, "/api/v1/configs/banners", nil, &result); err != nil {
 		return nil, err
 	}
@@ -17,8 +15,8 @@ func (c *Client) GetBanners(ctx context.Context) ([]gen.BannerModel, error) {
 }
 
 // SetBanners sets the banners.
-func (c *Client) SetBanners(ctx context.Context, form *gen.SetBannersForm) ([]gen.BannerModel, error) {
-	var result []gen.BannerModel
+func (c *Client) SetBanners(ctx context.Context, form *SetBannersForm) ([]BannerModel, error) {
+	var result []BannerModel
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/banners", form, &result); err != nil {
 		return nil, err
 	}
@@ -26,8 +24,8 @@ func (c *Client) SetBanners(ctx context.Context, form *gen.SetBannersForm) ([]ge
 }
 
 // GetCodeExecutionConfig returns the code execution configuration.
-func (c *Client) GetCodeExecutionConfig(ctx context.Context) (*gen.CodeInterpreterConfigForm, error) {
-	var result gen.CodeInterpreterConfigForm
+func (c *Client) GetCodeExecutionConfig(ctx context.Context) (*CodeInterpreterConfigForm, error) {
+	var result CodeInterpreterConfigForm
 	if err := c.do(ctx, http.MethodGet, "/api/v1/configs/code_execution", nil, &result); err != nil {
 		return nil, err
 	}
@@ -35,8 +33,8 @@ func (c *Client) GetCodeExecutionConfig(ctx context.Context) (*gen.CodeInterpret
 }
 
 // SetCodeExecutionConfig updates the code execution configuration.
-func (c *Client) SetCodeExecutionConfig(ctx context.Context, form *gen.CodeInterpreterConfigForm) (*gen.CodeInterpreterConfigForm, error) {
-	var result gen.CodeInterpreterConfigForm
+func (c *Client) SetCodeExecutionConfig(ctx context.Context, form *CodeInterpreterConfigForm) (*CodeInterpreterConfigForm, error) {
+	var result CodeInterpreterConfigForm
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/code_execution", form, &result); err != nil {
 		return nil, err
 	}
@@ -44,8 +42,8 @@ func (c *Client) SetCodeExecutionConfig(ctx context.Context, form *gen.CodeInter
 }
 
 // GetConnectionsConfig returns the connections configuration.
-func (c *Client) GetConnectionsConfig(ctx context.Context) (*gen.ConnectionsConfigForm, error) {
-	var result gen.ConnectionsConfigForm
+func (c *Client) GetConnectionsConfig(ctx context.Context) (*ConnectionsConfigForm, error) {
+	var result ConnectionsConfigForm
 	if err := c.do(ctx, http.MethodGet, "/api/v1/configs/connections", nil, &result); err != nil {
 		return nil, err
 	}
@@ -53,8 +51,8 @@ func (c *Client) GetConnectionsConfig(ctx context.Context) (*gen.ConnectionsConf
 }
 
 // SetConnectionsConfig updates the connections configuration.
-func (c *Client) SetConnectionsConfig(ctx context.Context, form *gen.ConnectionsConfigForm) (*gen.ConnectionsConfigForm, error) {
-	var result gen.ConnectionsConfigForm
+func (c *Client) SetConnectionsConfig(ctx context.Context, form *ConnectionsConfigForm) (*ConnectionsConfigForm, error) {
+	var result ConnectionsConfigForm
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/connections", form, &result); err != nil {
 		return nil, err
 	}
@@ -71,7 +69,7 @@ func (c *Client) ExportConfig(ctx context.Context) (map[string]any, error) {
 }
 
 // ImportConfig imports a server configuration.
-func (c *Client) ImportConfig(ctx context.Context, form *gen.ImportConfigForm) (map[string]any, error) {
+func (c *Client) ImportConfig(ctx context.Context, form *ImportConfigForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/import", form, &result); err != nil {
 		return nil, err
@@ -80,8 +78,8 @@ func (c *Client) ImportConfig(ctx context.Context, form *gen.ImportConfigForm) (
 }
 
 // GetModelsConfig returns the models configuration.
-func (c *Client) GetModelsConfig(ctx context.Context) (*gen.ModelsConfigForm, error) {
-	var result gen.ModelsConfigForm
+func (c *Client) GetModelsConfig(ctx context.Context) (*ModelsConfigForm, error) {
+	var result ModelsConfigForm
 	if err := c.do(ctx, http.MethodGet, "/api/v1/configs/models", nil, &result); err != nil {
 		return nil, err
 	}
@@ -89,8 +87,8 @@ func (c *Client) GetModelsConfig(ctx context.Context) (*gen.ModelsConfigForm, er
 }
 
 // SetModelsConfig updates the models configuration.
-func (c *Client) SetModelsConfig(ctx context.Context, form *gen.ModelsConfigForm) (*gen.ModelsConfigForm, error) {
-	var result gen.ModelsConfigForm
+func (c *Client) SetModelsConfig(ctx context.Context, form *ModelsConfigForm) (*ModelsConfigForm, error) {
+	var result ModelsConfigForm
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/models", form, &result); err != nil {
 		return nil, err
 	}
@@ -107,7 +105,7 @@ func (c *Client) GetModelDefaults(ctx context.Context) (map[string]any, error) {
 }
 
 // RegisterOAuthClient registers an OAuth client.
-func (c *Client) RegisterOAuthClient(ctx context.Context, form *gen.OAuthClientRegistrationForm, typeHint ...string) (map[string]any, error) {
+func (c *Client) RegisterOAuthClient(ctx context.Context, form *OAuthClientRegistrationForm, typeHint ...string) (map[string]any, error) {
 	q := map[string]string{}
 	if len(typeHint) > 0 && typeHint[0] != "" {
 		q["type"] = typeHint[0]
@@ -120,8 +118,8 @@ func (c *Client) RegisterOAuthClient(ctx context.Context, form *gen.OAuthClientR
 }
 
 // SetDefaultSuggestions sets the default prompt suggestions.
-func (c *Client) SetDefaultSuggestions(ctx context.Context, form *gen.SetDefaultSuggestionsForm) ([]gen.PromptSuggestion, error) {
-	var result []gen.PromptSuggestion
+func (c *Client) SetDefaultSuggestions(ctx context.Context, form *SetDefaultSuggestionsForm) ([]PromptSuggestion, error) {
+	var result []PromptSuggestion
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/suggestions", form, &result); err != nil {
 		return nil, err
 	}
@@ -138,7 +136,7 @@ func (c *Client) GetTerminalServersConfig(ctx context.Context) (map[string]any, 
 }
 
 // SetTerminalServersConfig updates the terminal servers configuration.
-func (c *Client) SetTerminalServersConfig(ctx context.Context, form *gen.TerminalServersConfigForm) (map[string]any, error) {
+func (c *Client) SetTerminalServersConfig(ctx context.Context, form *TerminalServersConfigForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/terminal_servers", form, &result); err != nil {
 		return nil, err
@@ -147,7 +145,7 @@ func (c *Client) SetTerminalServersConfig(ctx context.Context, form *gen.Termina
 }
 
 // SetTerminalServerPolicy sets a terminal server policy.
-func (c *Client) SetTerminalServerPolicy(ctx context.Context, form *gen.TerminalServerPolicyForm) (map[string]any, error) {
+func (c *Client) SetTerminalServerPolicy(ctx context.Context, form *TerminalServerPolicyForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/terminal_servers/policy", form, &result); err != nil {
 		return nil, err
@@ -156,7 +154,7 @@ func (c *Client) SetTerminalServerPolicy(ctx context.Context, form *gen.Terminal
 }
 
 // VerifyTerminalServerConnection verifies a terminal server connection.
-func (c *Client) VerifyTerminalServerConnection(ctx context.Context, form *gen.TerminalServerConnection) (map[string]any, error) {
+func (c *Client) VerifyTerminalServerConnection(ctx context.Context, form *TerminalServerConnection) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/terminal_servers/verify", form, &result); err != nil {
 		return nil, err
@@ -165,8 +163,8 @@ func (c *Client) VerifyTerminalServerConnection(ctx context.Context, form *gen.T
 }
 
 // GetToolServersConfig returns the tool servers configuration.
-func (c *Client) GetToolServersConfig(ctx context.Context) (*gen.ToolServersConfigForm, error) {
-	var result gen.ToolServersConfigForm
+func (c *Client) GetToolServersConfig(ctx context.Context) (*ToolServersConfigForm, error) {
+	var result ToolServersConfigForm
 	if err := c.do(ctx, http.MethodGet, "/api/v1/configs/tool_servers", nil, &result); err != nil {
 		return nil, err
 	}
@@ -174,8 +172,8 @@ func (c *Client) GetToolServersConfig(ctx context.Context) (*gen.ToolServersConf
 }
 
 // SetToolServersConfig updates the tool servers configuration.
-func (c *Client) SetToolServersConfig(ctx context.Context, form *gen.ToolServersConfigForm) (*gen.ToolServersConfigForm, error) {
-	var result gen.ToolServersConfigForm
+func (c *Client) SetToolServersConfig(ctx context.Context, form *ToolServersConfigForm) (*ToolServersConfigForm, error) {
+	var result ToolServersConfigForm
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/tool_servers", form, &result); err != nil {
 		return nil, err
 	}
@@ -183,7 +181,7 @@ func (c *Client) SetToolServersConfig(ctx context.Context, form *gen.ToolServers
 }
 
 // VerifyToolServersConfig verifies a tool server connection.
-func (c *Client) VerifyToolServersConfig(ctx context.Context, form *gen.ToolServerConnection) (map[string]any, error) {
+func (c *Client) VerifyToolServersConfig(ctx context.Context, form *ToolServerConnection) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/configs/tool_servers/verify", form, &result); err != nil {
 		return nil, err

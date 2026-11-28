@@ -162,11 +162,16 @@ func TestMarkdownToHTML(t *testing.T) {
 	}
 }
 
-// TestDownloadChatPDF tests DownloadChatPDF which uses doRaw.
+// TestDownloadChatPDF tests DownloadChatPDF path, method, and JSON payload transmission.
 func TestDownloadChatPDF(t *testing.T) {
 	t.Parallel()
 
+	var gotPath, gotMethod string
+	var gotBody []byte
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotMethod = r.Method
+		gotBody, _ = io.ReadAll(r.Body)
 		w.Header().Set("Content-Type", "application/pdf")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("%PDF-1.4 test"))
@@ -184,16 +189,27 @@ func TestDownloadChatPDF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
+	if gotMethod != http.MethodPost {
+		t.Errorf("method = %q, want POST", gotMethod)
+	}
+	if gotPath != "/api/v1/utils/pdf" {
+		t.Errorf("path = %q, want /api/v1/utils/pdf", gotPath)
+	}
+	if !strings.Contains(string(gotBody), `"title":"Test Chat"`) {
+		t.Errorf("body = %q, missing title field", string(gotBody))
+	}
 	if string(data) != "%PDF-1.4 test" {
 		t.Errorf("data = %q, want PDF content", string(data))
 	}
 }
 
-// TestDownloadDB tests DownloadDB which uses doRaw.
+// TestDownloadDB tests DownloadDB and DownloadDBStream.
 func TestDownloadDB(t *testing.T) {
 	t.Parallel()
 
+	var gotPath string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("SQLite content"))
@@ -205,8 +221,24 @@ func TestDownloadDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
+	if gotPath != "/api/v1/utils/db/download" {
+		t.Errorf("path = %q, want /api/v1/utils/db/download", gotPath)
+	}
 	if string(data) != "SQLite content" {
 		t.Errorf("data = %q, want SQLite content", string(data))
+	}
+
+	rc, err := c.DownloadDBStream(context.Background())
+	if err != nil {
+		t.Fatalf("DownloadDBStream error: %v", err)
+	}
+	defer rc.Close()
+	streamData, err := io.ReadAll(rc)
+	if err != nil {
+		t.Fatalf("read stream: %v", err)
+	}
+	if string(streamData) != "SQLite content" {
+		t.Errorf("streamData = %q, want SQLite content", string(streamData))
 	}
 }
 

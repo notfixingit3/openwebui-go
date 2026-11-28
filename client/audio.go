@@ -1,14 +1,9 @@
 package client
 
 import (
-	"bytes"
 	"context"
-	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // GetAudioConfig returns the audio configuration.
@@ -21,7 +16,7 @@ func (c *Client) GetAudioConfig(ctx context.Context) (map[string]any, error) {
 }
 
 // UpdateAudioConfig updates the audio configuration.
-func (c *Client) UpdateAudioConfig(ctx context.Context, form *gen.AudioConfigUpdateForm) (map[string]any, error) {
+func (c *Client) UpdateAudioConfig(ctx context.Context, form *AudioConfigUpdateForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/audio/config/update", form, &result); err != nil {
 		return nil, err
@@ -29,39 +24,19 @@ func (c *Client) UpdateAudioConfig(ctx context.Context, form *gen.AudioConfigUpd
 	return result, nil
 }
 
-// Speech generates speech (TTS) from text.
-func (c *Client) Speech(ctx context.Context, body map[string]any) (map[string]any, error) {
-	var result map[string]any
-	if err := c.do(ctx, http.MethodPost, "/api/v1/audio/speech", body, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+// Speech generates speech audio bytes (TTS) from text.
+func (c *Client) Speech(ctx context.Context, body map[string]any) ([]byte, error) {
+	return c.doBytes(ctx, http.MethodPost, "/api/v1/audio/speech", nil, body)
 }
 
-// TranscribeAudio transcribes audio using multipart/form-data.
+// TranscribeAudio streams audio for transcription using multipart/form-data.
 func (c *Client) TranscribeAudio(ctx context.Context, filename string, file io.Reader, language string) (map[string]any, error) {
-	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
-
+	var extra map[string]string
 	if language != "" {
-		if err := w.WriteField("language", language); err != nil {
-			return nil, fmt.Errorf("write language field: %w", err)
-		}
+		extra = map[string]string{"language": language}
 	}
-
-	fw, err := w.CreateFormFile("file", filename)
-	if err != nil {
-		return nil, fmt.Errorf("create form file: %w", err)
-	}
-	if _, err := io.Copy(fw, file); err != nil {
-		return nil, fmt.Errorf("copy file data: %w", err)
-	}
-	if err := w.Close(); err != nil {
-		return nil, fmt.Errorf("close multipart writer: %w", err)
-	}
-
 	var result map[string]any
-	if err := c.doMultipart(ctx, http.MethodPost, "/api/v1/audio/transcriptions", &buf, w.FormDataContentType(), &result); err != nil {
+	if err := c.doMultipartUpload(ctx, http.MethodPost, "/api/v1/audio/transcriptions", nil, "file", filename, file, extra, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

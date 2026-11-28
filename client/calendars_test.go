@@ -94,7 +94,7 @@ func TestGetCalendarEvents(t *testing.T) {
 	defer ts.Close()
 
 	c := setupClient(t, ts)
-	opts := GetCalendarEventsOptions{CalendarIDs: []string{"cal-1"}}
+	opts := GetCalendarEventsOptions{CalendarIDs: []string{"cal-1", "cal-2"}}
 	result, err := c.GetCalendarEvents(context.Background(), "1000", "2000", opts)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -107,6 +107,9 @@ func TestGetCalendarEvents(t *testing.T) {
 	}
 	if !strings.Contains(gotURL, "end=2000") {
 		t.Errorf("URL missing end: %q", gotURL)
+	}
+	if !strings.Contains(gotURL, "calendar_ids=cal-1%2Ccal-2") {
+		t.Errorf("URL missing calendar_ids: %q", gotURL)
 	}
 	if result[0].Title != "Meeting" {
 		t.Errorf("Title = %q, want Meeting", result[0].Title)

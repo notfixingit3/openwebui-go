@@ -2,12 +2,8 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"io"
 	"net/http"
 	"strconv"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // ListUsersOptions holds optional query params for ListUsers.
@@ -36,8 +32,8 @@ func (o ListUsersOptions) query() map[string]string {
 }
 
 // ListUsers returns a paginated list of users.
-func (c *Client) ListUsers(ctx context.Context, opts ListUsersOptions) (*gen.UserGroupIdsListResponse, error) {
-	var result gen.UserGroupIdsListResponse
+func (c *Client) ListUsers(ctx context.Context, opts ListUsersOptions) (*UserGroupIdsListResponse, error) {
+	var result UserGroupIdsListResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
@@ -45,8 +41,8 @@ func (c *Client) ListUsers(ctx context.Context, opts ListUsersOptions) (*gen.Use
 }
 
 // GetAllUsers returns all users.
-func (c *Client) GetAllUsers(ctx context.Context) (*gen.UserInfoListResponse, error) {
-	var result gen.UserInfoListResponse
+func (c *Client) GetAllUsers(ctx context.Context) (*UserInfoListResponse, error) {
+	var result UserInfoListResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/users/all", nil, &result); err != nil {
 		return nil, err
 	}
@@ -54,8 +50,8 @@ func (c *Client) GetAllUsers(ctx context.Context) (*gen.UserInfoListResponse, er
 }
 
 // GetDefaultUserPermissions returns the default user permissions.
-func (c *Client) GetDefaultUserPermissions(ctx context.Context) (*gen.UserPermissions, error) {
-	var result gen.UserPermissions
+func (c *Client) GetDefaultUserPermissions(ctx context.Context) (*UserPermissions, error) {
+	var result UserPermissions
 	if err := c.do(ctx, http.MethodGet, "/api/v1/users/default/permissions", nil, &result); err != nil {
 		return nil, err
 	}
@@ -63,7 +59,7 @@ func (c *Client) GetDefaultUserPermissions(ctx context.Context) (*gen.UserPermis
 }
 
 // UpdateDefaultUserPermissions updates the default user permissions.
-func (c *Client) UpdateDefaultUserPermissions(ctx context.Context, form *gen.UserPermissions) (map[string]any, error) {
+func (c *Client) UpdateDefaultUserPermissions(ctx context.Context, form *UserPermissions) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/users/default/permissions", form, &result); err != nil {
 		return nil, err
@@ -90,8 +86,8 @@ func (c *Client) GetUserPermissions(ctx context.Context) (map[string]any, error)
 }
 
 // SearchUsers searches users by query.
-func (c *Client) SearchUsers(ctx context.Context, opts ListUsersOptions) (*gen.UserInfoListResponse, error) {
-	var result gen.UserInfoListResponse
+func (c *Client) SearchUsers(ctx context.Context, opts ListUsersOptions) (*UserInfoListResponse, error) {
+	var result UserInfoListResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/search", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
@@ -108,7 +104,7 @@ func (c *Client) GetUserInfo(ctx context.Context) (map[string]any, error) {
 }
 
 // UpdateUserInfo updates the current session user's info.
-func (c *Client) UpdateUserInfo(ctx context.Context, form *gen.UserUpdateForm) (map[string]any, error) {
+func (c *Client) UpdateUserInfo(ctx context.Context, form *UserUpdateForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/users/user/info/update", form, &result); err != nil {
 		return nil, err
@@ -126,8 +122,8 @@ func (c *Client) GetUserSettings(ctx context.Context) (map[string]any, error) {
 }
 
 // UpdateUserSettings updates the current session user's settings.
-func (c *Client) UpdateUserSettings(ctx context.Context, form *gen.UserSettings) (*gen.UserSettings, error) {
-	var result gen.UserSettings
+func (c *Client) UpdateUserSettings(ctx context.Context, form *UserSettings) (*UserSettings, error) {
+	var result UserSettings
 	if err := c.do(ctx, http.MethodPost, "/api/v1/users/user/settings/update", form, &result); err != nil {
 		return nil, err
 	}
@@ -144,7 +140,7 @@ func (c *Client) GetUserStatus(ctx context.Context) (map[string]any, error) {
 }
 
 // UpdateUserStatus updates the current session user's status.
-func (c *Client) UpdateUserStatus(ctx context.Context, form *gen.UserStatus) (map[string]any, error) {
+func (c *Client) UpdateUserStatus(ctx context.Context, form *UserStatus) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/users/user/status/update", form, &result); err != nil {
 		return nil, err
@@ -153,10 +149,9 @@ func (c *Client) UpdateUserStatus(ctx context.Context, form *gen.UserStatus) (ma
 }
 
 // GetUser returns a user by ID.
-func (c *Client) GetUser(ctx context.Context, userID string) (*gen.UserActiveResponse, error) {
-	path := c.buildURL("/api/v1/users/{user_id}", map[string]string{"user_id": userID})
-	var result gen.UserActiveResponse
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetUser(ctx context.Context, userID string) (*UserActiveResponse, error) {
+	var result UserActiveResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/{user_id}", map[string]string{"user_id": userID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -164,9 +159,8 @@ func (c *Client) GetUser(ctx context.Context, userID string) (*gen.UserActiveRes
 
 // DeleteUser deletes a user by ID.
 func (c *Client) DeleteUser(ctx context.Context, userID string) (bool, error) {
-	path := c.buildURL("/api/v1/users/{user_id}", map[string]string{"user_id": userID})
 	var result bool
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/users/{user_id}", map[string]string{"user_id": userID}, nil, &result); err != nil {
 		return false, err
 	}
 	return result, nil
@@ -174,9 +168,8 @@ func (c *Client) DeleteUser(ctx context.Context, userID string) (bool, error) {
 
 // GetUserActiveStatus returns the active status of a user.
 func (c *Client) GetUserActiveStatus(ctx context.Context, userID string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/users/{user_id}/active", map[string]string{"user_id": userID})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/{user_id}/active", map[string]string{"user_id": userID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -184,19 +177,17 @@ func (c *Client) GetUserActiveStatus(ctx context.Context, userID string) (map[st
 
 // GetUserGroupsByID returns the groups for a specific user.
 func (c *Client) GetUserGroupsByID(ctx context.Context, userID string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/users/{user_id}/groups", map[string]string{"user_id": userID})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/{user_id}/groups", map[string]string{"user_id": userID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // GetUserInfoByID returns info for a specific user.
-func (c *Client) GetUserInfoByID(ctx context.Context, userID string) (*gen.UserInfoResponse, error) {
-	path := c.buildURL("/api/v1/users/{user_id}/info", map[string]string{"user_id": userID})
-	var result gen.UserInfoResponse
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetUserInfoByID(ctx context.Context, userID string) (*UserInfoResponse, error) {
+	var result UserInfoResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/{user_id}/info", map[string]string{"user_id": userID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -204,9 +195,8 @@ func (c *Client) GetUserInfoByID(ctx context.Context, userID string) (*gen.UserI
 
 // GetUserOAuthSessions returns OAuth sessions for a specific user.
 func (c *Client) GetUserOAuthSessions(ctx context.Context, userID string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/users/{user_id}/oauth/sessions", map[string]string{"user_id": userID})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/users/{user_id}/oauth/sessions", map[string]string{"user_id": userID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -214,24 +204,13 @@ func (c *Client) GetUserOAuthSessions(ctx context.Context, userID string) (map[s
 
 // GetUserProfileImage returns the profile image for a specific user as raw bytes.
 func (c *Client) GetUserProfileImage(ctx context.Context, userID string) ([]byte, error) {
-	path := c.buildURL("/api/v1/users/{user_id}/profile/image", map[string]string{"user_id": userID})
-	resp, err := c.doRaw(ctx, http.MethodGet, path, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("openwebui: HTTP %d", resp.StatusCode)
-	}
-	return io.ReadAll(resp.Body)
+	return c.doBytes(ctx, http.MethodGet, "/api/v1/users/{user_id}/profile/image", map[string]string{"user_id": userID}, nil)
 }
 
 // UpdateUser updates a user by ID.
-func (c *Client) UpdateUser(ctx context.Context, userID string, form *gen.UserUpdateForm) (map[string]any, error) {
-	path := c.buildURL("/api/v1/users/{user_id}/update", map[string]string{"user_id": userID})
+func (c *Client) UpdateUser(ctx context.Context, userID string, form *UserUpdateForm) (map[string]any, error) {
 	var result map[string]any
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/users/{user_id}/update", map[string]string{"user_id": userID}, form, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

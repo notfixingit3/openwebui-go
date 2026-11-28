@@ -319,7 +319,7 @@ func TestStreamNilContext(t *testing.T) {
 	}
 
 	req, _ := http.NewRequest("GET", ts.URL+"/stream", nil)
-	ch, errCh := c.StreamResponse(nil, req)
+	ch, errCh := c.StreamResponse(nil, req) //nolint:staticcheck // intentionally testing defensive nil context fallback
 
 	events := collectEvents(ch, errCh, 1)
 	if len(events) != 1 {

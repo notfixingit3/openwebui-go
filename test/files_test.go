@@ -1,4 +1,4 @@
-package test
+package test_test
 
 import (
 	"context"
@@ -14,8 +14,11 @@ import (
 )
 
 func TestUploadFileMultipart(t *testing.T) {
+	t.Parallel()
 	var contentType string
+	var gotPath string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
 		contentType = r.Header.Get("Content-Type")
 		if !strings.HasPrefix(contentType, "multipart/form-data") {
 			t.Errorf("expected multipart content type, got %s", contentType)
@@ -60,6 +63,9 @@ func TestUploadFileMultipart(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
+	if gotPath != "/api/v1/files/" {
+		t.Errorf("path = %q, want /api/v1/files/", gotPath)
+	}
 	if res.Id != "f-123" {
 		t.Errorf("id = %q, want f-123", res.Id)
 	}

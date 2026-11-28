@@ -164,20 +164,26 @@ func TestUpdateProfile(t *testing.T) {
 		gotBody, _ = io.ReadAll(r.Body)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(gen.SessionUserResponse{
+		json.NewEncoder(w).Encode(gen.UserProfileImageResponse{
 			Email: "me@example.com", Id: "u-me", Name: "UpdatedName", Role: "user",
-			Token: "tok", TokenType: "bearer", ProfileImageUrl: "",
+			ProfileImageUrl: "https://example.com/avatar.png",
 		})
 	}))
 	defer ts.Close()
 
 	c := setupClient(t, ts)
-	result, err := c.UpdateProfile(context.Background(), "UpdatedName", "me@example.com")
+	result, err := c.UpdateProfile(context.Background(), &UpdateProfileForm{
+		Name:            "UpdatedName",
+		ProfileImageUrl: "https://example.com/avatar.png",
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !strings.Contains(string(gotBody), `"name":"UpdatedName"`) {
 		t.Errorf("body = %q, want name field", string(gotBody))
+	}
+	if !strings.Contains(string(gotBody), `"profile_image_url":"https://example.com/avatar.png"`) {
+		t.Errorf("body = %q, want profile_image_url field", string(gotBody))
 	}
 	if result.Name != "UpdatedName" {
 		t.Errorf("Name = %q, want UpdatedName", result.Name)
@@ -529,8 +535,8 @@ func TestDeleteOAuthSession(t *testing.T) {
 	if err := c.DeleteOAuthSession(context.Background(), "google"); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !strings.Contains(gotPath, "/google") {
-		t.Errorf("path = %q, want /google", gotPath)
+	if gotPath != "/api/v1/auths/oauth/sessions/google" {
+		t.Errorf("path = %q, want /api/v1/auths/oauth/sessions/google", gotPath)
 	}
 }
 
@@ -544,13 +550,19 @@ func TestGetLDAPConfig(t *testing.T) {
 		if r.URL.Path != "/api/v1/auths/admin/config/ldap" {
 			t.Errorf("path = %s, want /api/v1/auths/admin/config/ldap", r.URL.Path)
 		}
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"ENABLE_LDAP":true}`))
 	}))
 	defer ts.Close()
 
 	c := setupClient(t, ts)
-	if err := c.GetLDAPConfig(context.Background()); err != nil {
+	cfg, err := c.GetLDAPConfig(context.Background())
+	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg["ENABLE_LDAP"] != true {
+		t.Errorf("ENABLE_LDAP = %v, want true", cfg["ENABLE_LDAP"])
 	}
 }
 

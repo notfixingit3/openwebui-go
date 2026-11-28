@@ -3,13 +3,11 @@ package client
 import (
 	"context"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // GetMemories returns all memories for the current user.
-func (c *Client) GetMemories(ctx context.Context) ([]gen.MemoryModel, error) {
-	var result []gen.MemoryModel
+func (c *Client) GetMemories(ctx context.Context) ([]MemoryModel, error) {
+	var result []MemoryModel
 	if err := c.do(ctx, http.MethodGet, "/api/v1/memories/", nil, &result); err != nil {
 		return nil, err
 	}
@@ -17,7 +15,7 @@ func (c *Client) GetMemories(ctx context.Context) ([]gen.MemoryModel, error) {
 }
 
 // AddMemory adds a new memory.
-func (c *Client) AddMemory(ctx context.Context, form *gen.AddMemoryForm) (map[string]any, error) {
+func (c *Client) AddMemory(ctx context.Context, form *AddMemoryForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/memories/add", form, &result); err != nil {
 		return nil, err
@@ -26,7 +24,7 @@ func (c *Client) AddMemory(ctx context.Context, form *gen.AddMemoryForm) (map[st
 }
 
 // QueryMemory queries memories by content.
-func (c *Client) QueryMemory(ctx context.Context, form *gen.QueryMemoryForm) (map[string]any, error) {
+func (c *Client) QueryMemory(ctx context.Context, form *QueryMemoryForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/memories/query", form, &result); err != nil {
 		return nil, err
@@ -53,10 +51,9 @@ func (c *Client) DeleteUserMemories(ctx context.Context) (map[string]any, error)
 }
 
 // UpdateMemory updates a memory by ID.
-func (c *Client) UpdateMemory(ctx context.Context, memoryID string, form *gen.MemoryUpdateModel) (map[string]any, error) {
-	path := c.buildURL("/api/v1/memories/{memory_id}/update", map[string]string{"memory_id": memoryID})
+func (c *Client) UpdateMemory(ctx context.Context, memoryID string, form *MemoryUpdateModel) (map[string]any, error) {
 	var result map[string]any
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/memories/{memory_id}/update", map[string]string{"memory_id": memoryID}, form, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -64,9 +61,8 @@ func (c *Client) UpdateMemory(ctx context.Context, memoryID string, form *gen.Me
 
 // DeleteMemory deletes a memory by ID.
 func (c *Client) DeleteMemory(ctx context.Context, memoryID string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/memories/{memory_id}", map[string]string{"memory_id": memoryID})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/memories/{memory_id}", map[string]string{"memory_id": memoryID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

@@ -1,15 +1,71 @@
 name: CI
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   test:
+    name: Test & Lint (Go ${{ matrix.go-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.26.x', '1.27.x']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+
+      - name: Check Go formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "The following files are not gofmt-formatted:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Verify generated types are up to date
+        run: |
+          go run ./cmd/gentypes
+          git diff --exit-code
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Build SDK and examples
+        run: |
+          go build ./...
+          go build ./examples/...
+
+      - name: Run tests with race detector
+        run: go test -race -coverprofile=coverage.out ./...
+
+  security-and-lint:
+    name: Static Analysis & Vulnerability Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          go-version: '1.24'
-      - run: gofmt -l .
-      - run: go vet ./...
-      - run: go install github.com/securego/gosec/v2/cmd/gosec@latest
-      - run: gosec -fmt text ./...
-      - run: go test ./... -race
+          go-version: '1.27.x'
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+
+      - name: Run govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

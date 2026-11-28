@@ -1,6 +1,6 @@
 // Package client is the Go SDK for the Open WebUI REST API.
 //
-// It provides a typed client for all 29 domain tags and 462 endpoints,
-// with Bearer token authentication, channel-based NDJSON streaming,
-// and multipart file upload support.
+// It provides a typed, zero-dependency client covering all 462 OpenAPI operations
+// across all 29 domain tags and system/OAuth routes, with Bearer token authentication,
+// SSE and NDJSON streaming, streaming multipart uploads, and structured error handling.
 package client

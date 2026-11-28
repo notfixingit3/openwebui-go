@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"time"
 
 	"github.com/notfixingit3/openwebui-go/client"
 )
@@ -20,18 +19,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Create a context that is cancelled on SIGINT (Ctrl+C) so the
-	// stream can be torn down cleanly.
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, os.Interrupt)
-	go func() {
-		<-sigCh
-		fmt.Fprintln(os.Stderr, "\ninterrupt received, shutting down…")
-		cancel()
-	}()
+	// Cancel the stream cleanly when SIGINT (Ctrl+C) is received.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 
 	// Build the request body for a streaming chat completion.
 	body := map[string]any{
@@ -42,35 +32,17 @@ func main() {
 		"stream": true,
 	}
 
-	// Start streaming. StreamChatCompletion returns two channels:
-	//   ch    – receives each NDJSON line as a StreamEvent
-	//   errCh – receives either a *client.HTTPError or a transport error
-	ch, errCh := c.StreamChatCompletion(ctx, body)
+	// StreamChatCompletion supports both Server-Sent Events (SSE) and NDJSON.
+	// The events channel is always closed before errCh, so ranging over events
+	// followed by reading <-errCh is race-free.
+	events, errs := c.StreamChatCompletion(ctx, body)
+	for evt := range events {
+		fmt.Printf("[%s] %s\n", evt.Type, string(evt.Data))
+	}
 
-	// Read events from the stream until it completes or the context
-	// is cancelled.
-	done := make(chan struct{})
-	go func() {
-		for evt := range ch {
-			fmt.Printf("[%s] %s\n", evt.Type, string(evt.Data))
-		}
-		close(done)
-	}()
-
-	// Wait for either the stream to finish or an error.
-	select {
-	case err := <-errCh:
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "stream error: %v\n", err)
-			os.Exit(1)
-		}
-	case <-done:
-		// All events consumed successfully.
-	case <-ctx.Done():
-		// Context was cancelled (e.g. SIGINT). Drain remaining
-		// events briefly, then exit.
-		fmt.Fprintln(os.Stderr, "context cancelled, draining…")
-		time.Sleep(500 * time.Millisecond)
+	if err := <-errs; err != nil {
+		fmt.Fprintf(os.Stderr, "stream error: %v\n", err)
+		os.Exit(1)
 	}
 
 	fmt.Println("stream finished")

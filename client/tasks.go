@@ -3,12 +3,10 @@ package client
 import (
 	"context"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // SendActiveChats sends active chat IDs for task processing.
-func (c *Client) SendActiveChats(ctx context.Context, form *gen.ActiveChatsForm) (map[string]any, error) {
+func (c *Client) SendActiveChats(ctx context.Context, form *ActiveChatsForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/tasks/active/chats", form, &result); err != nil {
 		return nil, err
@@ -26,7 +24,7 @@ func (c *Client) GetTaskConfig(ctx context.Context) (map[string]any, error) {
 }
 
 // UpdateTaskConfig updates the task configuration.
-func (c *Client) UpdateTaskConfig(ctx context.Context, form *gen.TaskConfigForm) (map[string]any, error) {
+func (c *Client) UpdateTaskConfig(ctx context.Context, form *TaskConfigForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/tasks/config/update", form, &result); err != nil {
 		return nil, err

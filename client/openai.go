@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // GetOpenAIConfig returns the current OpenAI configuration.
@@ -18,7 +16,7 @@ func (c *Client) GetOpenAIConfig(ctx context.Context) (map[string]any, error) {
 }
 
 // UpdateOpenAIConfig updates the OpenAI configuration.
-func (c *Client) UpdateOpenAIConfig(ctx context.Context, form gen.OpenWebuiRoutersOpenaiOpenAIConfigForm) (map[string]any, error) {
+func (c *Client) UpdateOpenAIConfig(ctx context.Context, form OpenWebuiRoutersOpenaiOpenAIConfigForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/openai/config/update", form, &result); err != nil {
 		return nil, err
@@ -26,13 +24,9 @@ func (c *Client) UpdateOpenAIConfig(ctx context.Context, form gen.OpenWebuiRoute
 	return result, nil
 }
 
-// GenerateOpenAISpeech sends a text-to-speech request to the OpenAI proxy.
-func (c *Client) GenerateOpenAISpeech(ctx context.Context, body json.RawMessage) (map[string]any, error) {
-	var result map[string]any
-	if err := c.do(ctx, http.MethodPost, "/openai/audio/speech", body, &result); err != nil {
-		return nil, err
-	}
-	return result, nil
+// GenerateOpenAISpeech sends a text-to-speech request to the OpenAI proxy and returns raw audio bytes.
+func (c *Client) GenerateOpenAISpeech(ctx context.Context, body json.RawMessage) ([]byte, error) {
+	return c.doBytes(ctx, http.MethodPost, "/openai/audio/speech", nil, body)
 }
 
 // ListOpenAIModels returns the list of available OpenAI-compatible models.
@@ -51,16 +45,15 @@ func (c *Client) ListOpenAIModels(ctx context.Context, urlIdx ...string) (map[st
 
 // ListOpenAIModelsByURL returns the list of models from a specific OpenAI URL index.
 func (c *Client) ListOpenAIModelsByURL(ctx context.Context, urlIdx string) (map[string]any, error) {
-	path := c.buildURL("/openai/models/{url_idx}", map[string]string{"url_idx": urlIdx})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/openai/models/{url_idx}", map[string]string{"url_idx": urlIdx}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // VerifyOpenAIConnection verifies the OpenAI connection using the provided credentials.
-func (c *Client) VerifyOpenAIConnection(ctx context.Context, form gen.OpenWebuiRoutersOpenaiConnectionVerificationForm) (map[string]any, error) {
+func (c *Client) VerifyOpenAIConnection(ctx context.Context, form OpenWebuiRoutersOpenaiConnectionVerificationForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/openai/verify", form, &result); err != nil {
 		return nil, err
@@ -83,7 +76,7 @@ func (c *Client) CreateChatCompletion(ctx context.Context, body json.RawMessage,
 }
 
 // GenerateOpenAIResponses sends a responses request to the OpenAI proxy.
-func (c *Client) GenerateOpenAIResponses(ctx context.Context, form gen.OpenWebuiRoutersOpenaiResponsesForm) (map[string]any, error) {
+func (c *Client) GenerateOpenAIResponses(ctx context.Context, form OpenWebuiRoutersOpenaiResponsesForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/openai/responses", form, &result); err != nil {
 		return nil, err
@@ -92,11 +85,10 @@ func (c *Client) GenerateOpenAIResponses(ctx context.Context, form gen.OpenWebui
 }
 
 // OpenAIProxy sends a generic request to the OpenAI proxy at the given sub-path.
-// Supported methods: GET, PUT, POST, DELETE.
+// Supported methods: GET, PUT, POST, DELETE, PATCH.
 func (c *Client) OpenAIProxy(ctx context.Context, method, path string, body json.RawMessage) (map[string]any, error) {
-	proxyPath := c.buildURL("/openai/{path}", map[string]string{"path": path})
 	var result map[string]any
-	if err := c.do(ctx, method, proxyPath, body, &result); err != nil {
+	if err := c.doSubpath(ctx, method, "/openai/{path}", map[string]string{"path": path}, "path", body, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

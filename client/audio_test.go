@@ -92,9 +92,9 @@ func TestSpeech(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotMethod = r.Method
 		gotPath = r.URL.Path
-		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Type", "audio/mpeg")
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"audio_url":"https://example.com/audio.wav"}`))
+		w.Write([]byte("ID3-mp3-audio-bytes"))
 	}))
 	defer ts.Close()
 
@@ -107,11 +107,11 @@ func TestSpeech(t *testing.T) {
 	if gotMethod != http.MethodPost {
 		t.Errorf("method = %q, want %q", gotMethod, http.MethodPost)
 	}
-	if !strings.HasSuffix(gotPath, "/api/v1/audio/speech") {
-		t.Errorf("path = %q, want suffix /api/v1/audio/speech", gotPath)
+	if gotPath != "/api/v1/audio/speech" {
+		t.Errorf("path = %q, want /api/v1/audio/speech", gotPath)
 	}
-	if result["audio_url"] != "https://example.com/audio.wav" {
-		t.Errorf("audio_url = %v, want https://example.com/audio.wav", result["audio_url"])
+	if string(result) != "ID3-mp3-audio-bytes" {
+		t.Errorf("audio bytes = %q, want ID3-mp3-audio-bytes", string(result))
 	}
 }
 

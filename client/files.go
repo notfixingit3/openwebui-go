@@ -1,15 +1,10 @@
 package client
 
 import (
-	"bytes"
 	"context"
-	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"strconv"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // UploadFileOptions holds optional query params for UploadFile.
@@ -29,25 +24,10 @@ func (o UploadFileOptions) query() map[string]string {
 	return q
 }
 
-// UploadFile uploads a file using multipart/form-data.
-func (c *Client) UploadFile(ctx context.Context, filename string, file io.Reader, opts UploadFileOptions) (*gen.FileModelResponse, error) {
-	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
-
-	fw, err := w.CreateFormFile("file", filename)
-	if err != nil {
-		return nil, fmt.Errorf("create form file: %w", err)
-	}
-	if _, err := io.Copy(fw, file); err != nil {
-		return nil, fmt.Errorf("copy file data: %w", err)
-	}
-	if err := w.Close(); err != nil {
-		return nil, fmt.Errorf("close multipart writer: %w", err)
-	}
-
-	var result gen.FileModelResponse
-	path := c.buildURL("/api/v1/files/", opts.query())
-	if err := c.doMultipart(ctx, http.MethodPost, path, &buf, w.FormDataContentType(), &result); err != nil {
+// UploadFile streams a file upload using multipart/form-data.
+func (c *Client) UploadFile(ctx context.Context, filename string, file io.Reader, opts UploadFileOptions) (*FileModelResponse, error) {
+	var result FileModelResponse
+	if err := c.doMultipartUpload(ctx, http.MethodPost, "/api/v1/files/", opts.query(), "file", filename, file, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -71,8 +51,8 @@ func (o ListFilesOptions) query() map[string]string {
 }
 
 // ListFiles returns all files for the current user.
-func (c *Client) ListFiles(ctx context.Context, opts ListFilesOptions) (*gen.FileListResponse, error) {
-	var result gen.FileListResponse
+func (c *Client) ListFiles(ctx context.Context, opts ListFilesOptions) (*FileListResponse, error) {
+	var result FileListResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/files/", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
@@ -110,10 +90,10 @@ func (o SearchFilesOptions) query() map[string]string {
 }
 
 // SearchFiles searches files by filename.
-func (c *Client) SearchFiles(ctx context.Context, filename string, opts SearchFilesOptions) ([]gen.FileModelResponse, error) {
+func (c *Client) SearchFiles(ctx context.Context, filename string, opts SearchFilesOptions) ([]FileModelResponse, error) {
 	q := opts.query()
 	q["filename"] = filename
-	var result []gen.FileModelResponse
+	var result []FileModelResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/files/search", q, nil, &result); err != nil {
 		return nil, err
 	}
@@ -122,9 +102,8 @@ func (c *Client) SearchFiles(ctx context.Context, filename string, opts SearchFi
 
 // GetFile returns a file by ID.
 func (c *Client) GetFile(ctx context.Context, id string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/files/{id}", map[string]string{"id": id})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/files/{id}", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -132,9 +111,8 @@ func (c *Client) GetFile(ctx context.Context, id string) (map[string]any, error)
 
 // DeleteFile deletes a file by ID.
 func (c *Client) DeleteFile(ctx context.Context, id string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/files/{id}", map[string]string{"id": id})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/files/{id}", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -153,71 +131,46 @@ func (o GetFileContentOptions) query() map[string]string {
 	return q
 }
 
-// GetFileContent returns the raw content of a file.
+// GetFileContent returns the raw content of a file (bounded by Config.MaxResponseBytes).
 func (c *Client) GetFileContent(ctx context.Context, id string, opts GetFileContentOptions) ([]byte, error) {
-	path := c.buildURL("/api/v1/files/{id}/content", map[string]string{"id": id})
 	q := opts.query()
-	u := c.buildURL(path, q)
-	resp, err := c.doRaw(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
+	q["id"] = id
+	return c.doBytes(ctx, http.MethodGet, "/api/v1/files/{id}/content", q, nil)
+}
 
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("openwebui: HTTP %d", resp.StatusCode)
-	}
-	return io.ReadAll(resp.Body)
+// GetFileContentStream returns an open io.ReadCloser for streaming large file downloads without buffering in memory.
+func (c *Client) GetFileContentStream(ctx context.Context, id string, opts GetFileContentOptions) (io.ReadCloser, error) {
+	q := opts.query()
+	q["id"] = id
+	return c.doStreamBody(ctx, http.MethodGet, "/api/v1/files/{id}/content", q)
 }
 
 // GetHTMLFileContent returns the HTML content of a file.
 func (c *Client) GetHTMLFileContent(ctx context.Context, id string) ([]byte, error) {
-	path := c.buildURL("/api/v1/files/{id}/content/html", map[string]string{"id": id})
-	resp, err := c.doRaw(ctx, http.MethodGet, path, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("openwebui: HTTP %d", resp.StatusCode)
-	}
-	return io.ReadAll(resp.Body)
+	return c.doBytes(ctx, http.MethodGet, "/api/v1/files/{id}/content/html", map[string]string{"id": id}, nil)
 }
 
 // GetFileContentByName returns file content by ID and filename.
 func (c *Client) GetFileContentByName(ctx context.Context, id, fileName string) ([]byte, error) {
-	path := c.buildURL("/api/v1/files/{id}/content/{file_name}", map[string]string{
+	return c.doBytes(ctx, http.MethodGet, "/api/v1/files/{id}/content/{file_name}", map[string]string{
 		"id":        id,
 		"file_name": fileName,
-	})
-	resp, err := c.doRaw(ctx, http.MethodGet, path, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("openwebui: HTTP %d", resp.StatusCode)
-	}
-	return io.ReadAll(resp.Body)
+	}, nil)
 }
 
 // GetFileDataContent returns the data content of a file.
 func (c *Client) GetFileDataContent(ctx context.Context, id string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/files/{id}/data/content", map[string]string{"id": id})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/files/{id}/data/content", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // UpdateFileDataContent updates the data content of a file.
-func (c *Client) UpdateFileDataContent(ctx context.Context, id string, form *gen.ContentForm) (map[string]any, error) {
-	path := c.buildURL("/api/v1/files/{id}/data/content/update", map[string]string{"id": id})
+func (c *Client) UpdateFileDataContent(ctx context.Context, id string, form *ContentForm) (map[string]any, error) {
 	var result map[string]any
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/files/{id}/data/content/update", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -238,9 +191,10 @@ func (o GetFileProcessStatusOptions) query() map[string]string {
 
 // GetFileProcessStatus returns the process status of a file.
 func (c *Client) GetFileProcessStatus(ctx context.Context, id string, opts GetFileProcessStatusOptions) (map[string]any, error) {
-	path := c.buildURL("/api/v1/files/{id}/process/status", map[string]string{"id": id})
+	q := opts.query()
+	q["id"] = id
 	var result map[string]any
-	if err := c.doQuery(ctx, http.MethodGet, path, opts.query(), nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/files/{id}/process/status", q, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

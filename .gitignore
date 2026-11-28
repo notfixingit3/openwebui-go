@@ -20,5 +20,11 @@
 *.swo
 *~
 .DS_Store
+.cgcignore
+
+# Coverage & build outputs
+coverage.out
+coverage.html
+
 # Sisyphus planning artifacts (internal)
 .sisyphus/

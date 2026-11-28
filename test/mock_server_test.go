@@ -2,9 +2,9 @@ package test_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -99,8 +99,7 @@ func TestBearerAuth(t *testing.T) {
 
 func TestEnvVarFallback(t *testing.T) {
 	const envKey = "env-key-999"
-	os.Setenv("OPENWEBUI_API_KEY", envKey)
-	defer os.Unsetenv("OPENWEBUI_API_KEY")
+	t.Setenv("OPENWEBUI_API_KEY", envKey)
 
 	var gotAuth string
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -175,6 +174,14 @@ func TestValidationError(t *testing.T) {
 	}
 	if !strings.Contains(he.Message, "field required") {
 		t.Errorf("error message does not contain validation detail: %q", he.Message)
+	}
+
+	var valErr *client.HTTPValidationError
+	if !errors.As(err, &valErr) {
+		t.Fatalf("expected errors.As(*client.HTTPValidationError) to succeed")
+	}
+	if len(valErr.Detail) != 1 || valErr.Detail[0].Msg != "field required" {
+		t.Errorf("unexpected validation detail: %+v", valErr.Detail)
 	}
 }
 

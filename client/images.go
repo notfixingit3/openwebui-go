@@ -3,13 +3,11 @@ package client
 import (
 	"context"
 	"net/http"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // GetImagesConfig returns the image generation configuration.
-func (c *Client) GetImagesConfig(ctx context.Context) (*gen.ImagesConfig, error) {
-	var result gen.ImagesConfig
+func (c *Client) GetImagesConfig(ctx context.Context) (*ImagesConfig, error) {
+	var result ImagesConfig
 	if err := c.do(ctx, http.MethodGet, "/api/v1/images/config", nil, &result); err != nil {
 		return nil, err
 	}
@@ -17,7 +15,7 @@ func (c *Client) GetImagesConfig(ctx context.Context) (*gen.ImagesConfig, error)
 }
 
 // UpdateImagesConfig updates the image generation configuration.
-func (c *Client) UpdateImagesConfig(ctx context.Context, form *gen.ImagesConfig) (map[string]any, error) {
+func (c *Client) UpdateImagesConfig(ctx context.Context, form *ImagesConfig) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/images/config/update", form, &result); err != nil {
 		return nil, err
@@ -44,7 +42,7 @@ func (c *Client) GetImageModels(ctx context.Context) (map[string]any, error) {
 }
 
 // GenerateImages generates images from a prompt.
-func (c *Client) GenerateImages(ctx context.Context, form *gen.CreateImageForm) (map[string]any, error) {
+func (c *Client) GenerateImages(ctx context.Context, form *CreateImageForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/images/generations", form, &result); err != nil {
 		return nil, err
@@ -53,7 +51,7 @@ func (c *Client) GenerateImages(ctx context.Context, form *gen.CreateImageForm) 
 }
 
 // EditImage performs an image edit.
-func (c *Client) EditImage(ctx context.Context, form *gen.BodyImageEditsApiV1ImagesEditPost) (map[string]any, error) {
+func (c *Client) EditImage(ctx context.Context, form *BodyImageEditsApiV1ImagesEditPost) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/images/edit", form, &result); err != nil {
 		return nil, err

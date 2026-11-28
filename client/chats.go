@@ -4,11 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
-// ListSessionChatsOptions holds optional parameters for ListSessionChats.
+// ListSessionChatsOptions holds optional parameters for ListSessionChats and ListChats.
 type ListSessionChatsOptions struct {
 	Page           int
 	IncludePinned  *bool
@@ -106,10 +104,19 @@ func (o UsageStatsOptions) query() map[string]string {
 	return q
 }
 
-// ListSessionChats returns the current user's chat list (title+id only).
-func (c *Client) ListSessionChats(ctx context.Context, opts ListSessionChatsOptions) ([]gen.ChatTitleIdResponse, error) {
-	var result []gen.ChatTitleIdResponse
+// ListSessionChats returns the current user's chat list (title+id only) via GET /api/v1/chats/.
+func (c *Client) ListSessionChats(ctx context.Context, opts ListSessionChatsOptions) ([]ChatTitleIdResponse, error) {
+	var result []ChatTitleIdResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/", opts.query(), nil, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// ListChats returns the current user's chat list (title+id only) via GET /api/v1/chats/list.
+func (c *Client) ListChats(ctx context.Context, opts ListSessionChatsOptions) ([]ChatTitleIdResponse, error) {
+	var result []ChatTitleIdResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/list", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -125,8 +132,8 @@ func (c *Client) GetUserChats(ctx context.Context) (map[string]any, error) {
 }
 
 // GetUserArchivedChats returns all archived chats for the current user.
-func (c *Client) GetUserArchivedChats(ctx context.Context) ([]gen.ChatResponse, error) {
-	var result []gen.ChatResponse
+func (c *Client) GetUserArchivedChats(ctx context.Context) ([]ChatResponse, error) {
+	var result []ChatResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/chats/all/archived", nil, &result); err != nil {
 		return nil, err
 	}
@@ -134,8 +141,8 @@ func (c *Client) GetUserArchivedChats(ctx context.Context) ([]gen.ChatResponse, 
 }
 
 // GetAllUserChatsInDB returns all chat records from the database for the current user.
-func (c *Client) GetAllUserChatsInDB(ctx context.Context) ([]gen.ChatResponse, error) {
-	var result []gen.ChatResponse
+func (c *Client) GetAllUserChatsInDB(ctx context.Context) ([]ChatResponse, error) {
+	var result []ChatResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/chats/all/db", nil, &result); err != nil {
 		return nil, err
 	}
@@ -143,8 +150,8 @@ func (c *Client) GetAllUserChatsInDB(ctx context.Context) ([]gen.ChatResponse, e
 }
 
 // GetAllUserTags returns all unique tags used by the current user.
-func (c *Client) GetAllUserTags(ctx context.Context) ([]gen.TagModel, error) {
-	var result []gen.TagModel
+func (c *Client) GetAllUserTags(ctx context.Context) ([]TagModel, error) {
+	var result []TagModel
 	if err := c.do(ctx, http.MethodGet, "/api/v1/chats/all/tags", nil, &result); err != nil {
 		return nil, err
 	}
@@ -152,8 +159,8 @@ func (c *Client) GetAllUserTags(ctx context.Context) ([]gen.TagModel, error) {
 }
 
 // GetArchivedSessionUserChatList returns the current user's archived chat list (title+id only).
-func (c *Client) GetArchivedSessionUserChatList(ctx context.Context, opts ListChatsFilterOptions) ([]gen.ChatTitleIdResponse, error) {
-	var result []gen.ChatTitleIdResponse
+func (c *Client) GetArchivedSessionUserChatList(ctx context.Context, opts ListChatsFilterOptions) ([]ChatTitleIdResponse, error) {
+	var result []ChatTitleIdResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/archived", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
@@ -161,8 +168,8 @@ func (c *Client) GetArchivedSessionUserChatList(ctx context.Context, opts ListCh
 }
 
 // GetPinnedChats returns the current user's pinned chats.
-func (c *Client) GetPinnedChats(ctx context.Context) ([]gen.ChatTitleIdResponse, error) {
-	var result []gen.ChatTitleIdResponse
+func (c *Client) GetPinnedChats(ctx context.Context) ([]ChatTitleIdResponse, error) {
+	var result []ChatTitleIdResponse
 	if err := c.do(ctx, http.MethodGet, "/api/v1/chats/pinned", nil, &result); err != nil {
 		return nil, err
 	}
@@ -170,10 +177,10 @@ func (c *Client) GetPinnedChats(ctx context.Context) ([]gen.ChatTitleIdResponse,
 }
 
 // SearchChats searches the current user's chats by text.
-func (c *Client) SearchChats(ctx context.Context, text string, opts SearchChatsOptions) ([]gen.ChatTitleIdResponse, error) {
+func (c *Client) SearchChats(ctx context.Context, text string, opts SearchChatsOptions) ([]ChatTitleIdResponse, error) {
 	q := opts.query()
 	q["text"] = text
-	var result []gen.ChatTitleIdResponse
+	var result []ChatTitleIdResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/search", q, nil, &result); err != nil {
 		return nil, err
 	}
@@ -181,8 +188,8 @@ func (c *Client) SearchChats(ctx context.Context, text string, opts SearchChatsO
 }
 
 // GetChatsByTag returns chats matching a tag name filter.
-func (c *Client) GetChatsByTag(ctx context.Context, form gen.TagFilterForm) ([]gen.ChatTitleIdResponse, error) {
-	var result []gen.ChatTitleIdResponse
+func (c *Client) GetChatsByTag(ctx context.Context, form TagFilterForm) ([]ChatTitleIdResponse, error) {
+	var result []ChatTitleIdResponse
 	if err := c.do(ctx, http.MethodPost, "/api/v1/chats/tags", form, &result); err != nil {
 		return nil, err
 	}
@@ -190,19 +197,19 @@ func (c *Client) GetChatsByTag(ctx context.Context, form gen.TagFilterForm) ([]g
 }
 
 // GetUserChatListByUserID returns a user's chat list by user ID.
-func (c *Client) GetUserChatListByUserID(ctx context.Context, userID string, opts ListChatsFilterOptions) ([]gen.ChatTitleIdResponse, error) {
+func (c *Client) GetUserChatListByUserID(ctx context.Context, userID string, opts ListChatsFilterOptions) ([]ChatTitleIdResponse, error) {
 	q := opts.query()
-	path := c.buildURL("/api/v1/chats/list/user/{user_id}", map[string]string{"user_id": userID})
-	var result []gen.ChatTitleIdResponse
-	if err := c.doQuery(ctx, http.MethodGet, path, q, nil, &result); err != nil {
+	q["user_id"] = userID
+	var result []ChatTitleIdResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/list/user/{user_id}", q, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // CreateChat creates a new chat from the provided form.
-func (c *Client) CreateChat(ctx context.Context, form gen.ChatForm) (*gen.ChatResponse, error) {
-	var result gen.ChatResponse
+func (c *Client) CreateChat(ctx context.Context, form ChatForm) (*ChatResponse, error) {
+	var result ChatResponse
 	if err := c.do(ctx, http.MethodPost, "/api/v1/chats/new", form, &result); err != nil {
 		return nil, err
 	}
@@ -210,20 +217,18 @@ func (c *Client) CreateChat(ctx context.Context, form gen.ChatForm) (*gen.ChatRe
 }
 
 // GetChat returns a single chat by its ID.
-func (c *Client) GetChat(ctx context.Context, id string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetChat(ctx context.Context, id string) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/{id}", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // UpdateChat updates a chat by its ID.
-func (c *Client) UpdateChat(ctx context.Context, id string, form gen.ChatForm) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+func (c *Client) UpdateChat(ctx context.Context, id string, form ChatForm) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -231,9 +236,8 @@ func (c *Client) UpdateChat(ctx context.Context, id string, form gen.ChatForm) (
 
 // DeleteChat deletes a single chat by its ID.
 func (c *Client) DeleteChat(ctx context.Context, id string) (bool, error) {
-	path := c.buildURL("/api/v1/chats/{id}", map[string]string{"id": id})
 	var result bool
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/chats/{id}", map[string]string{"id": id}, nil, &result); err != nil {
 		return false, err
 	}
 	return result, nil
@@ -249,10 +253,9 @@ func (c *Client) DeleteAllUserChats(ctx context.Context) (bool, error) {
 }
 
 // ArchiveChat archives a chat by its ID.
-func (c *Client) ArchiveChat(ctx context.Context, id string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/archive", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, nil, &result); err != nil {
+func (c *Client) ArchiveChat(ctx context.Context, id string) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/archive", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -277,18 +280,17 @@ func (c *Client) UnarchiveAllChats(ctx context.Context) (bool, error) {
 }
 
 // GetSharedChatByID returns a shared chat by its share ID.
-func (c *Client) GetSharedChatByID(ctx context.Context, shareID string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/share/{share_id}", map[string]string{"share_id": shareID})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetSharedChatByID(ctx context.Context, shareID string) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/share/{share_id}", map[string]string{"share_id": shareID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // GetSharedChatList returns the current user's shared chat list.
-func (c *Client) GetSharedChatList(ctx context.Context, opts ListChatsFilterOptions) ([]gen.SharedChatResponse, error) {
-	var result []gen.SharedChatResponse
+func (c *Client) GetSharedChatList(ctx context.Context, opts ListChatsFilterOptions) ([]SharedChatResponse, error) {
+	var result []SharedChatResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/shared", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
@@ -297,29 +299,26 @@ func (c *Client) GetSharedChatList(ctx context.Context, opts ListChatsFilterOpti
 
 // GetSharedChatAccess returns the access grants for a shared chat.
 func (c *Client) GetSharedChatAccess(ctx context.Context, id string) ([]any, error) {
-	path := c.buildURL("/api/v1/chats/shared/{id}/access", map[string]string{"id": id})
 	var result []any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/shared/{id}/access", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // UpdateSharedChatAccess updates access grants for a shared chat.
-func (c *Client) UpdateSharedChatAccess(ctx context.Context, id string, form gen.ChatAccessGrantsForm) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/shared/{id}/access/update", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+func (c *Client) UpdateSharedChatAccess(ctx context.Context, id string, form ChatAccessGrantsForm) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/shared/{id}/access/update", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // ShareChat shares a chat by its ID.
-func (c *Client) ShareChat(ctx context.Context, id string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/share", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, nil, &result); err != nil {
+func (c *Client) ShareChat(ctx context.Context, id string) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/share", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -327,43 +326,39 @@ func (c *Client) ShareChat(ctx context.Context, id string) (*gen.ChatResponse, e
 
 // DeleteSharedChat removes the share on a chat by its ID.
 func (c *Client) DeleteSharedChat(ctx context.Context, id string) (*bool, error) {
-	path := c.buildURL("/api/v1/chats/{id}/share", map[string]string{"id": id})
 	var result bool
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/chats/{id}/share", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // CloneSharedChat clones a shared chat by the original chat ID.
-func (c *Client) CloneSharedChat(ctx context.Context, id string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/clone/shared", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, nil, &result); err != nil {
+func (c *Client) CloneSharedChat(ctx context.Context, id string) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/clone/shared", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // CloneChat clones a chat by its ID with an optional new title.
-func (c *Client) CloneChat(ctx context.Context, id string, title *string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/clone", map[string]string{"id": id})
-	var req *gen.CloneForm
+func (c *Client) CloneChat(ctx context.Context, id string, title *string) (*ChatResponse, error) {
+	var req *CloneForm
 	if title != nil {
-		req = &gen.CloneForm{Title: title}
+		req = &CloneForm{Title: title}
 	}
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, req, &result); err != nil {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/clone", map[string]string{"id": id}, req, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // PinChat pins or unpins a chat by its ID.
-func (c *Client) PinChat(ctx context.Context, id string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/pin", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, nil, &result); err != nil {
+func (c *Client) PinChat(ctx context.Context, id string) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/pin", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
@@ -371,19 +366,17 @@ func (c *Client) PinChat(ctx context.Context, id string) (*gen.ChatResponse, err
 
 // GetPinnedStatus returns the pinned status of a chat.
 func (c *Client) GetPinnedStatus(ctx context.Context, id string) (*bool, error) {
-	path := c.buildURL("/api/v1/chats/{id}/pinned", map[string]string{"id": id})
 	var result bool
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/{id}/pinned", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // GetChatsByFolder returns all chats in a given folder.
-func (c *Client) GetChatsByFolder(ctx context.Context, folderID string) ([]gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/folder/{folder_id}", map[string]string{"folder_id": folderID})
-	var result []gen.ChatResponse
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetChatsByFolder(ctx context.Context, folderID string) ([]ChatResponse, error) {
+	var result []ChatResponse
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/folder/{folder_id}", map[string]string{"folder_id": folderID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -403,40 +396,36 @@ func (c *Client) GetChatListByFolder(ctx context.Context, folderID string, page 
 }
 
 // UpdateChatFolder sets the folder for a chat.
-func (c *Client) UpdateChatFolder(ctx context.Context, id string, form gen.ChatFolderIdForm) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/folder", map[string]string{"id": id})
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+func (c *Client) UpdateChatFolder(ctx context.Context, id string, form ChatFolderIdForm) (*ChatResponse, error) {
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/folder", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // GetChatTags returns tags for a chat.
-func (c *Client) GetChatTags(ctx context.Context, id string) ([]gen.TagModel, error) {
-	path := c.buildURL("/api/v1/chats/{id}/tags", map[string]string{"id": id})
-	var result []gen.TagModel
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) GetChatTags(ctx context.Context, id string) ([]TagModel, error) {
+	var result []TagModel
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/{id}/tags", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // AddChatTag adds a tag to a chat.
-func (c *Client) AddChatTag(ctx context.Context, id string, form gen.TagForm) ([]gen.TagModel, error) {
-	path := c.buildURL("/api/v1/chats/{id}/tags", map[string]string{"id": id})
-	var result []gen.TagModel
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+func (c *Client) AddChatTag(ctx context.Context, id string, form TagForm) ([]TagModel, error) {
+	var result []TagModel
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/tags", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // DeleteChatTag deletes a tag from a chat.
-func (c *Client) DeleteChatTag(ctx context.Context, id string, form gen.TagForm) ([]gen.TagModel, error) {
-	path := c.buildURL("/api/v1/chats/{id}/tags", map[string]string{"id": id})
-	var result []gen.TagModel
-	if err := c.do(ctx, http.MethodDelete, path, form, &result); err != nil {
+func (c *Client) DeleteChatTag(ctx context.Context, id string, form TagForm) ([]TagModel, error) {
+	var result []TagModel
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/chats/{id}/tags", map[string]string{"id": id}, form, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
@@ -444,44 +433,41 @@ func (c *Client) DeleteChatTag(ctx context.Context, id string, form gen.TagForm)
 
 // DeleteAllChatTags removes all tags from a chat.
 func (c *Client) DeleteAllChatTags(ctx context.Context, id string) (*bool, error) {
-	path := c.buildURL("/api/v1/chats/{id}/tags/all", map[string]string{"id": id})
 	var result bool
-	if err := c.do(ctx, http.MethodDelete, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodDelete, "/api/v1/chats/{id}/tags/all", map[string]string{"id": id}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // UpdateChatMessage updates a specific message in a chat.
-func (c *Client) UpdateChatMessage(ctx context.Context, id, messageID, content string) (*gen.ChatResponse, error) {
-	path := c.buildURL("/api/v1/chats/{id}/messages/{message_id}", map[string]string{
+func (c *Client) UpdateChatMessage(ctx context.Context, id, messageID, content string) (*ChatResponse, error) {
+	body := OpenWebuiRoutersChatsMessageForm{Content: content}
+	var result ChatResponse
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/messages/{message_id}", map[string]string{
 		"id":         id,
 		"message_id": messageID,
-	})
-	body := gen.OpenWebuiRoutersChatsMessageForm{Content: content}
-	var result gen.ChatResponse
-	if err := c.do(ctx, http.MethodPost, path, body, &result); err != nil {
+	}, body, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // SendChatMessageEvent sends an event for a specific message in a chat.
-func (c *Client) SendChatMessageEvent(ctx context.Context, id, messageID string, form gen.EventForm) (*bool, error) {
-	path := c.buildURL("/api/v1/chats/{id}/messages/{message_id}/event", map[string]string{
+func (c *Client) SendChatMessageEvent(ctx context.Context, id, messageID string, form EventForm) (*bool, error) {
+	var result bool
+	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/chats/{id}/messages/{message_id}/event", map[string]string{
 		"id":         id,
 		"message_id": messageID,
-	})
-	var result bool
-	if err := c.do(ctx, http.MethodPost, path, form, &result); err != nil {
+	}, form, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // ImportChats imports chats from the provided form.
-func (c *Client) ImportChats(ctx context.Context, form gen.ChatsImportForm) ([]gen.ChatResponse, error) {
-	var result []gen.ChatResponse
+func (c *Client) ImportChats(ctx context.Context, form ChatsImportForm) ([]ChatResponse, error) {
+	var result []ChatResponse
 	if err := c.do(ctx, http.MethodPost, "/api/v1/chats/import", form, &result); err != nil {
 		return nil, err
 	}
@@ -489,8 +475,8 @@ func (c *Client) ImportChats(ctx context.Context, form gen.ChatsImportForm) ([]g
 }
 
 // ExportChatStats exports chat statistics.
-func (c *Client) ExportChatStats(ctx context.Context, opts ExportChatStatsOptions) (*gen.ChatStatsExportList, error) {
-	var result gen.ChatStatsExportList
+func (c *Client) ExportChatStats(ctx context.Context, opts ExportChatStatsOptions) (*ChatStatsExportList, error) {
+	var result ChatStatsExportList
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/stats/export", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}
@@ -498,18 +484,17 @@ func (c *Client) ExportChatStats(ctx context.Context, opts ExportChatStatsOption
 }
 
 // ExportSingleChatStats exports statistics for a single chat.
-func (c *Client) ExportSingleChatStats(ctx context.Context, chatID string) (*gen.ChatStatsExport, error) {
-	path := c.buildURL("/api/v1/chats/stats/export/{chat_id}", map[string]string{"chat_id": chatID})
-	var result gen.ChatStatsExport
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+func (c *Client) ExportSingleChatStats(ctx context.Context, chatID string) (*ChatStatsExport, error) {
+	var result ChatStatsExport
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/stats/export/{chat_id}", map[string]string{"chat_id": chatID}, nil, &result); err != nil {
 		return nil, err
 	}
 	return &result, nil
 }
 
 // GetChatUsageStats returns usage statistics for the current user's chats.
-func (c *Client) GetChatUsageStats(ctx context.Context, opts UsageStatsOptions) (*gen.ChatUsageStatsListResponse, error) {
-	var result gen.ChatUsageStatsListResponse
+func (c *Client) GetChatUsageStats(ctx context.Context, opts UsageStatsOptions) (*ChatUsageStatsListResponse, error) {
+	var result ChatUsageStatsListResponse
 	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/chats/stats/usage", opts.query(), nil, &result); err != nil {
 		return nil, err
 	}

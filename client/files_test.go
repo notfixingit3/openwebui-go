@@ -17,12 +17,14 @@ func TestUploadFile(t *testing.T) {
 	t.Parallel()
 
 	var gotMethod string
+	var gotPath string
 	var gotContentType string
 	var gotFileName string
 	var gotFileContent string
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotMethod = r.Method
+		gotPath = r.URL.Path
 		contentType := r.Header.Get("Content-Type")
 		gotContentType = contentType
 
@@ -67,6 +69,9 @@ func TestUploadFile(t *testing.T) {
 	}
 	if gotMethod != http.MethodPost {
 		t.Errorf("method = %q, want %q", gotMethod, http.MethodPost)
+	}
+	if gotPath != "/api/v1/files/" {
+		t.Errorf("path = %q, want /api/v1/files/", gotPath)
 	}
 	if !strings.HasPrefix(gotContentType, "multipart/form-data") {
 		t.Errorf("Content-Type = %q, want multipart/form-data prefix", gotContentType)
@@ -147,8 +152,8 @@ func TestGetFileContent(t *testing.T) {
 	if gotMethod != http.MethodGet {
 		t.Errorf("method = %q, want %q", gotMethod, http.MethodGet)
 	}
-	if !strings.Contains(gotPath, "/api/v1/files/f-42/content") {
-		t.Errorf("path = %q, want to contain /api/v1/files/f-42/content", gotPath)
+	if gotPath != "/api/v1/files/f-42/content" {
+		t.Errorf("path = %q, want /api/v1/files/f-42/content", gotPath)
 	}
 	if string(data) != "binary-content" {
 		t.Errorf("content = %q, want binary-content", data)
@@ -263,10 +268,12 @@ func TestUpdateFileDataContent(t *testing.T) {
 	t.Parallel()
 
 	var gotMethod string
+	var gotPath string
 	var gotBody []byte
 
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotMethod = r.Method
+		gotPath = r.URL.Path
 		gotBody, _ = io.ReadAll(r.Body)
 		r.Body.Close()
 		w.Header().Set("Content-Type", "application/json")
@@ -282,6 +289,9 @@ func TestUpdateFileDataContent(t *testing.T) {
 	}
 	if gotMethod != http.MethodPost {
 		t.Errorf("method = %q, want %q", gotMethod, http.MethodPost)
+	}
+	if gotPath != "/api/v1/files/f-7/data/content/update" {
+		t.Errorf("path = %q, want /api/v1/files/f-7/data/content/update", gotPath)
 	}
 	if !strings.Contains(string(gotBody), `"content":"new content"`) {
 		t.Errorf("body = %s", gotBody)

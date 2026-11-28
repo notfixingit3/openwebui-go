@@ -24,28 +24,33 @@ func main() {
 	// Call a public endpoint that does not require authentication.
 	version, err := c.GetAppVersion(ctx)
 	if err != nil {
-		// Demonstrate proper *client.HTTPError handling.
-		var httpErr *client.HTTPError
-		if errors.As(err, &httpErr) {
-			fmt.Fprintf(os.Stderr, "API error (HTTP %d): %s\n", httpErr.StatusCode, httpErr.Message)
-		} else {
-			fmt.Fprintf(os.Stderr, "request failed: %v\n", err)
-		}
-		os.Exit(1)
+		handleError(err)
 	}
-
 	fmt.Printf("Open WebUI version: %v\n", version["version"])
 
 	// Also show the health check endpoint (public).
 	health, err := c.Health(ctx)
 	if err != nil {
-		var httpErr *client.HTTPError
-		if errors.As(err, &httpErr) {
-			fmt.Fprintf(os.Stderr, "health check failed (HTTP %d): %s\n", httpErr.StatusCode, httpErr.Message)
-		} else {
-			fmt.Fprintf(os.Stderr, "health check error: %v\n", err)
+		handleError(err)
+	}
+	fmt.Printf("Server status: %v\n", health["status"])
+}
+
+func handleError(err error) {
+	var valErr *client.HTTPValidationError
+	if errors.As(err, &valErr) {
+		for _, d := range valErr.Detail {
+			fmt.Fprintf(os.Stderr, "validation error (%v): %s\n", d.Loc, d.Msg)
 		}
 		os.Exit(1)
 	}
-	fmt.Printf("Server status: %v\n", health["status"])
+
+	var httpErr *client.HTTPError
+	if errors.As(err, &httpErr) {
+		fmt.Fprintf(os.Stderr, "API error (HTTP %d): %s\n", httpErr.StatusCode, httpErr.Message)
+		os.Exit(1)
+	}
+
+	fmt.Fprintf(os.Stderr, "request failed: %v\n", err)
+	os.Exit(1)
 }

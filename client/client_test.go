@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
@@ -28,8 +27,7 @@ func TestClientDefaults(t *testing.T) {
 
 func TestEnvFallback(t *testing.T) {
 	const envKey = "test-api-key-123"
-	os.Setenv("OPENWEBUI_API_KEY", envKey)
-	defer os.Unsetenv("OPENWEBUI_API_KEY")
+	t.Setenv("OPENWEBUI_API_KEY", envKey)
 
 	c, err := New(Config{BaseURL: "http://example.com"})
 	if err != nil {
@@ -41,8 +39,7 @@ func TestEnvFallback(t *testing.T) {
 }
 
 func TestConfigKeyOverridesEnv(t *testing.T) {
-	os.Setenv("OPENWEBUI_API_KEY", "env-key")
-	defer os.Unsetenv("OPENWEBUI_API_KEY")
+	t.Setenv("OPENWEBUI_API_KEY", "env-key")
 
 	c, err := New(Config{BaseURL: "http://example.com", APIKey: "cfg-key"})
 	if err != nil {
@@ -107,7 +104,7 @@ func TestDoWithNilContext(t *testing.T) {
 	}
 
 	var result map[string]any
-	if err := c.do(nil, "GET", "/test", nil, &result); err != nil {
+	if err := c.do(nil, "GET", "/test", nil, &result); err != nil { //nolint:staticcheck // intentionally testing defensive nil context fallback
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if result["ok"] != true {

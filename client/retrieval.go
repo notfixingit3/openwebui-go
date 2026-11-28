@@ -4,13 +4,11 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-
-	"github.com/notfixingit3/openwebui-go/internal/gen"
 )
 
 // ListRAGConfig returns the current RAG configuration.
-func (c *Client) ListRAGConfig(ctx context.Context) (*gen.ConfigForm, error) {
-	var result gen.ConfigForm
+func (c *Client) ListRAGConfig(ctx context.Context) (*ConfigForm, error) {
+	var result ConfigForm
 	if err := c.do(ctx, http.MethodGet, "/api/v1/retrieval/config", nil, &result); err != nil {
 		return nil, err
 	}
@@ -18,8 +16,8 @@ func (c *Client) ListRAGConfig(ctx context.Context) (*gen.ConfigForm, error) {
 }
 
 // UpdateRAGConfig updates the RAG configuration.
-func (c *Client) UpdateRAGConfig(ctx context.Context, form *gen.ConfigForm) (*gen.ConfigForm, error) {
-	var result gen.ConfigForm
+func (c *Client) UpdateRAGConfig(ctx context.Context, form *ConfigForm) (*ConfigForm, error) {
+	var result ConfigForm
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/config/update", form, &result); err != nil {
 		return nil, err
 	}
@@ -27,7 +25,7 @@ func (c *Client) UpdateRAGConfig(ctx context.Context, form *gen.ConfigForm) (*ge
 }
 
 // DeleteEntriesFromCollection deletes entries from a vector collection.
-func (c *Client) DeleteEntriesFromCollection(ctx context.Context, form *gen.DeleteForm) (map[string]any, error) {
+func (c *Client) DeleteEntriesFromCollection(ctx context.Context, form *DeleteForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/delete", form, &result); err != nil {
 		return nil, err
@@ -37,17 +35,16 @@ func (c *Client) DeleteEntriesFromCollection(ctx context.Context, form *gen.Dele
 
 // GetEmbeddings generates embeddings for the given text.
 func (c *Client) GetEmbeddings(ctx context.Context, text string) (map[string]any, error) {
-	path := c.buildURL("/api/v1/retrieval/ef/{text}", map[string]string{"text": text})
 	var result map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &result); err != nil {
+	if err := c.doQuery(ctx, http.MethodGet, "/api/v1/retrieval/ef/{text}", map[string]string{"text": text}, nil, &result); err != nil {
 		return nil, err
 	}
 	return result, nil
 }
 
 // GetEmbeddingConfig returns the current embedding configuration.
-func (c *Client) GetEmbeddingConfig(ctx context.Context) (*gen.EmbeddingModelUpdateForm, error) {
-	var result gen.EmbeddingModelUpdateForm
+func (c *Client) GetEmbeddingConfig(ctx context.Context) (*EmbeddingModelUpdateForm, error) {
+	var result EmbeddingModelUpdateForm
 	if err := c.do(ctx, http.MethodGet, "/api/v1/retrieval/embedding", nil, &result); err != nil {
 		return nil, err
 	}
@@ -55,8 +52,8 @@ func (c *Client) GetEmbeddingConfig(ctx context.Context) (*gen.EmbeddingModelUpd
 }
 
 // UpdateEmbeddingConfig updates the embedding configuration.
-func (c *Client) UpdateEmbeddingConfig(ctx context.Context, form *gen.EmbeddingModelUpdateForm) (*gen.EmbeddingModelUpdateForm, error) {
-	var result gen.EmbeddingModelUpdateForm
+func (c *Client) UpdateEmbeddingConfig(ctx context.Context, form *EmbeddingModelUpdateForm) (*EmbeddingModelUpdateForm, error) {
+	var result EmbeddingModelUpdateForm
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/embedding/update", form, &result); err != nil {
 		return nil, err
 	}
@@ -64,7 +61,7 @@ func (c *Client) UpdateEmbeddingConfig(ctx context.Context, form *gen.EmbeddingM
 }
 
 // ProcessFile processes a file for RAG ingestion.
-func (c *Client) ProcessFile(ctx context.Context, form *gen.ProcessFileForm) (map[string]any, error) {
+func (c *Client) ProcessFile(ctx context.Context, form *ProcessFileForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/process/file", form, &result); err != nil {
 		return nil, err
@@ -73,12 +70,12 @@ func (c *Client) ProcessFile(ctx context.Context, form *gen.ProcessFileForm) (ma
 }
 
 // ProcessFilesBatch processes multiple files in batch.
-func (c *Client) ProcessFilesBatch(ctx context.Context, form *gen.BatchProcessFilesForm, db ...string) (*gen.BatchProcessFilesResponse, error) {
+func (c *Client) ProcessFilesBatch(ctx context.Context, form *BatchProcessFilesForm, db ...string) (*BatchProcessFilesResponse, error) {
 	q := map[string]string{}
 	if len(db) > 0 && db[0] != "" {
 		q["db"] = db[0]
 	}
-	var result gen.BatchProcessFilesResponse
+	var result BatchProcessFilesResponse
 	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/retrieval/process/files/batch", q, form, &result); err != nil {
 		return nil, err
 	}
@@ -86,7 +83,7 @@ func (c *Client) ProcessFilesBatch(ctx context.Context, form *gen.BatchProcessFi
 }
 
 // ProcessText processes text content for RAG ingestion.
-func (c *Client) ProcessText(ctx context.Context, form *gen.ProcessTextForm) (map[string]any, error) {
+func (c *Client) ProcessText(ctx context.Context, form *ProcessTextForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/process/text", form, &result); err != nil {
 		return nil, err
@@ -112,7 +109,7 @@ func (o ProcessWebOptions) query() map[string]string {
 }
 
 // ProcessWeb processes a URL for RAG ingestion.
-func (c *Client) ProcessWeb(ctx context.Context, form *gen.ProcessUrlForm, opts ProcessWebOptions) (map[string]any, error) {
+func (c *Client) ProcessWeb(ctx context.Context, form *ProcessUrlForm, opts ProcessWebOptions) (map[string]any, error) {
 	var result map[string]any
 	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/retrieval/process/web", opts.query(), form, &result); err != nil {
 		return nil, err
@@ -121,7 +118,7 @@ func (c *Client) ProcessWeb(ctx context.Context, form *gen.ProcessUrlForm, opts 
 }
 
 // ProcessWebSearch performs a web search and processes the results for RAG.
-func (c *Client) ProcessWebSearch(ctx context.Context, form *gen.SearchForm) (map[string]any, error) {
+func (c *Client) ProcessWebSearch(ctx context.Context, form *SearchForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/process/web/search", form, &result); err != nil {
 		return nil, err
@@ -130,7 +127,7 @@ func (c *Client) ProcessWebSearch(ctx context.Context, form *gen.SearchForm) (ma
 }
 
 // ProcessYoutube processes a YouTube video for RAG ingestion.
-func (c *Client) ProcessYoutube(ctx context.Context, form *gen.ProcessUrlForm, opts ProcessWebOptions) (map[string]any, error) {
+func (c *Client) ProcessYoutube(ctx context.Context, form *ProcessUrlForm, opts ProcessWebOptions) (map[string]any, error) {
 	var result map[string]any
 	if err := c.doQuery(ctx, http.MethodPost, "/api/v1/retrieval/process/youtube", opts.query(), form, &result); err != nil {
 		return nil, err
@@ -139,7 +136,7 @@ func (c *Client) ProcessYoutube(ctx context.Context, form *gen.ProcessUrlForm, o
 }
 
 // QueryCollection queries a vector collection using RAG.
-func (c *Client) QueryCollection(ctx context.Context, form *gen.QueryCollectionsForm) (map[string]any, error) {
+func (c *Client) QueryCollection(ctx context.Context, form *QueryCollectionsForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/query/collection", form, &result); err != nil {
 		return nil, err
@@ -148,7 +145,7 @@ func (c *Client) QueryCollection(ctx context.Context, form *gen.QueryCollections
 }
 
 // QueryDoc queries a document in a vector collection.
-func (c *Client) QueryDoc(ctx context.Context, form *gen.QueryDocForm) (map[string]any, error) {
+func (c *Client) QueryDoc(ctx context.Context, form *QueryDocForm) (map[string]any, error) {
 	var result map[string]any
 	if err := c.do(ctx, http.MethodPost, "/api/v1/retrieval/query/doc", form, &result); err != nil {
 		return nil, err

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- CI: bumped `actions/checkout` v4 -> v7 and `actions/setup-go` v5 -> v7 in all jobs of `.github/workflows/ci.yml`.
+
+### Fixed
+- CI: added `check-latest: true` to every `actions/setup-go` step so each Go line (`1.26.x`, `1.27.x`) resolves to its newest patch release instead of a stale runner-cached one (Go 1.27.4 triggered reachable stdlib vulnerabilities in `govulncheck`, e.g. GO-2026-7052, fixed in 1.27.5).
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

@@ -1,6 +1,6 @@
 # PROJECT KNOWLEDGE BASE
 
-**Updated:** 2026-11-28  
+**Updated:** 2026-12-12  
 **Module:** `github.com/notfixingit3/openwebui-go`  
 **Go Version:** `1.26+` (zero external dependencies)
 
@@ -26,6 +26,7 @@ openwebui-go/
 ├── scripts/update-spec.sh   # Pulls fresh openapi.json, regenerates types, verifies endpoint coverage
 ├── test/                    # External integration/mock-server test suite (package test_test)
 ├── openapi.json             # Tracked OpenAPI 3.1.0 source of truth (423 paths, 462 operations, 272 schemas)
+├── .github/workflows/ci.yml # CI: actions/checkout@v7, actions/setup-go@v7, Go 1.26.x + 1.27.x matrix, golangci-lint, govulncheck
 ├── Makefile                 # Developer targets: generate, update-spec, fmt, vet, lint, vuln, test, check
 └── .golangci.yml            # golangci-lint v2 configuration
 ```
